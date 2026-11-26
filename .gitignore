@@ -5,3 +5,6 @@
 LatinIME.iml
 build/
 local.properties
+.cxx/
+*.apk
+!release/*.apk

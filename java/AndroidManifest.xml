@@ -15,12 +15,7 @@
 -->
 
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-     coreApp="true"
-     package="com.android.inputmethod.latin"
-     android:versionCode="30">
-
-    <uses-sdk android:minSdkVersion="21"
-         android:targetSdkVersion="30"/>
+     package="com.android.inputmethod.latin">
 
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.DOWNLOAD_WITHOUT_NOTIFICATION"/>
@@ -41,7 +36,7 @@
                  To use this, add the following line into calling application's AndroidManifest.xml
          <pre>
                       {@code
-         <uses-permission android:name="com.android.inputmethod.latin.HIDE_SOFT_INPUT"/>
+         <uses-permission android:name="app.translateboard.keyboard.HIDE_SOFT_INPUT"/>
                       }
          </pre>
                       then call {@link android.content.Context#sendBroadcast(Intent)} as follows:
@@ -51,7 +46,7 @@
                               .setPackage("com.android.inputmethod.latin"));
                       }
          </pre> -->
-    <permission android:name="com.android.inputmethod.latin.HIDE_SOFT_INPUT"
+    <permission android:name="app.translateboard.keyboard.HIDE_SOFT_INPUT"
          android:protectionLevel="signature"/>
 
     <!-- To query enabled input methods. -->
@@ -61,7 +56,7 @@
         </intent>
     </queries>
 
-    <application android:label="@string/english_ime_name"
+    <application android:label="@string/translateboard_app_name"
          android:icon="@drawable/ic_launcher_keyboard"
          android:supportsRtl="true"
          android:allowBackup="true"
@@ -70,7 +65,7 @@
 
         <!-- Services -->
         <service android:name="LatinIME"
-             android:label="@string/english_ime_name"
+             android:label="@string/translateboard_app_name"
              android:permission="android.permission.BIND_INPUT_METHOD"
              android:exported="true"
              android:visibleToInstantApps="true">
@@ -99,7 +94,7 @@
         <!-- Activities -->
         <activity android:name=".setup.SetupActivity"
              android:theme="@style/platformActivityTheme"
-             android:label="@string/english_ime_name"
+             android:label="@string/translateboard_app_name"
              android:icon="@drawable/ic_launcher_keyboard"
              android:launchMode="singleTask"
              android:noHistory="true"
@@ -117,7 +112,7 @@
 
         <activity android:name=".setup.SetupWizardActivity"
              android:theme="@style/platformActivityTheme"
-             android:label="@string/english_ime_name"
+             android:label="@string/translateboard_app_name"
              android:clearTaskOnLaunch="true"
              android:exported="true">
             <intent-filter>
