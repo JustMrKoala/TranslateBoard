@@ -194,18 +194,26 @@ public final class EmojiSearchIndex {
         return ok;
     }
 
-    private static int scoreToken(final Entry e, final String token) {
+    private static int scoreToken(final Entry e, final String token, final boolean substring) {
         int best = 0;
         for (final String w : e.mWords) {
             if (w.equals(token)) return 4;
             if (w.startsWith(token)) best = Math.max(best, 3);
-            else if (token.length() >= 3 && w.contains(token)) best = Math.max(best, 1);
+            else if (substring && token.length() >= 3 && w.contains(token)) {
+                best = Math.max(best, 1);
+            }
         }
         return best;
     }
 
     /** Returns up to {@code limit} emojis matching all words of {@code query}, best first. */
     public List<String> search(final String query, final int limit) {
+        // Whole words and word prefixes first; substrings ("hart" in "chart") only as fallback.
+        final List<String> result = search(query, limit, false);
+        return result.isEmpty() ? search(query, limit, true) : result;
+    }
+
+    private List<String> search(final String query, final int limit, final boolean substring) {
         final String q = normalize(query);
         if (q.isEmpty()) return Collections.emptyList();
         final String[] tokens = WORD_SPLIT.split(q);
@@ -217,7 +225,7 @@ public final class EmojiSearchIndex {
                 boolean all = true;
                 for (final String token : tokens) {
                     if (token.isEmpty()) continue;
-                    final int s = scoreToken(e, token);
+                    final int s = scoreToken(e, token, substring);
                     if (s == 0) {
                         all = false;
                         break;

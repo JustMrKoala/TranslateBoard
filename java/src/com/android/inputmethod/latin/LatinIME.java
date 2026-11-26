@@ -202,6 +202,12 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             AudioAndHapticFeedbackManager.getInstance().performHapticAndAudioFeedback(
                     Constants.CODE_UNSPECIFIED, view);
         }
+
+        @Override
+        public void tbShowEmojiPalette() {
+            onCodeInput(Constants.CODE_EMOJI, Constants.NOT_A_COORDINATE,
+                    Constants.NOT_A_COORDINATE, false /* isKeyRepeat */);
+        }
     };
 
     private RichInputMethodManager mRichImm;

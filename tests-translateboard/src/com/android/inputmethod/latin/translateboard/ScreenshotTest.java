@@ -70,7 +70,7 @@ public class ScreenshotTest {
         bar.startEmojiSearch();
         Thread.sleep(1500);
         ShadowLooper.idleMainLooper();
-        for (final char c : "hart".toCharArray()) {
+        for (final char c : "heart".toCharArray()) {
             ime.onCodeInput(c, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false);
         }
         layout(frame);

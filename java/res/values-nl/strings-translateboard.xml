@@ -26,7 +26,7 @@
 
     <string name="tb_settings_title">Vertalen &amp; emoji zoeken</string>
     <string name="tb_settings_show_toolbar">Werkbalk tonen</string>
-    <string name="tb_settings_show_toolbar_summary">Knoppen voor vertalen en emoji zoeken boven de suggesties</string>
+    <string name="tb_settings_show_toolbar_summary">Vertaalknop boven de suggesties</string>
     <string name="tb_settings_category_translation">Vertalen</string>
     <string name="tb_settings_provider">Vertaaldienst</string>
     <string name="tb_settings_provider_google">Google Translate (geen sleutel nodig)</string>

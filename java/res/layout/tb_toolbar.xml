@@ -35,35 +35,6 @@
                 android:text="@string/tb_translate"
                 android:textSize="15sp" />
         </LinearLayout>
-        <LinearLayout
-            android:id="@+id/tb_btn_emoji"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:orientation="horizontal"
-            android:clickable="true"
-            android:contentDescription="@string/tb_emoji_search"
-            style="?attr/suggestionWordStyle">
-            <ImageView
-                android:id="@+id/tb_btn_emoji_icon"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_marginEnd="8dp"
-                android:duplicateParentState="true"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_tb_emoji" />
-            <TextView
-                android:id="@+id/tb_btn_emoji_text"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:duplicateParentState="true"
-                android:importantForAccessibility="no"
-                android:singleLine="true"
-                android:ellipsize="end"
-                android:text="@string/tb_emoji_search"
-                android:textSize="15sp" />
-        </LinearLayout>
     </LinearLayout>
     <LinearLayout
         android:id="@+id/tb_active_group"

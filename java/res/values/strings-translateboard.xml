@@ -29,7 +29,7 @@
     <!-- Settings -->
     <string name="tb_settings_title">Translation &amp; emoji search</string>
     <string name="tb_settings_show_toolbar">Show toolbar</string>
-    <string name="tb_settings_show_toolbar_summary">Translate and emoji search buttons above the suggestions</string>
+    <string name="tb_settings_show_toolbar_summary">Translate button above the suggestions</string>
     <string name="tb_settings_category_translation">Translation</string>
     <string name="tb_settings_provider">Translation service</string>
     <string name="tb_settings_provider_google">Google Translate (no key needed)</string>

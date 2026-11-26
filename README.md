@@ -5,8 +5,7 @@ Een fork van het **GrapheneOS stock-toetsenbord** (AOSP LatinIME, branch `17` va
 met twee extra functies:
 
 * **Emoji zoeken** – offline, in o.a. Nederlands en Engels (Unicode CLDR-trefwoorden via
-  [emojibase](https://emojibase.dev)). Via de knop *Emoji zoeken* in de werkbalk, of het
-  vergrootglas in het emoji-palet.
+  [emojibase](https://emojibase.dev)). Via het vergrootglas in het emoji-palet.
 * **Inline vertalen** – typ tekst in de vertaalbalk en zie live de vertaling; tik op de
   vertaling of druk op Enter om hem in te voegen. Of vertaal met één tik de selectie / alle
   tekst in het tekstveld (met *Ongedaan maken*).
@@ -29,7 +28,7 @@ GrapheneOS; dat blijft gewoon bestaan.
 
 | Functie | Hoe |
 | --- | --- |
-| Emoji zoeken | Tik op **Emoji zoeken** (of het vergrootglas in het emoji-palet), typ bijv. `hart`, `kat`, `pizza`. Tik op een emoji om in te voegen; Enter voegt de beste treffer in. ✕ sluit. |
+| Emoji zoeken | Open het emoji-palet en tik op het **vergrootglas** (naast ABC), typ bijv. `hart`, `kat`, `pizza`. Tik op een emoji om in te voegen; Enter voegt de beste treffer in. ✕ sluit. |
 | Vertalen tijdens typen | Tik op **Vertalen**, typ je tekst. De vertaling verschijnt in de balk eronder; tik erop of druk Enter om in te voegen. |
 | Veld/selectie vertalen | In de vertaalmodus met lege invoer: **Tekst in veld vertalen** (of **Selectie vertalen**). |
 | Talen kiezen | Tik op de bron- (`Auto`) of doeltaal (`EN`) in de balk; ⇄ wisselt om. |

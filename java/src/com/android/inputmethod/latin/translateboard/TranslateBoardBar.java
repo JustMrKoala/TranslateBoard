@@ -49,7 +49,8 @@ import java.util.Locale;
 /**
  * TranslateBoard toolbar shown above the suggestion strip.
  *
- * <p>Idle it offers two buttons, "Translate" and "Search emoji". In one of those modes the
+ * <p>Idle it offers a "Translate" button; emoji search is started from the magnifier key in
+ * the emoji palette. In one of those modes the
  * keyboard's key presses are captured into a private buffer (shown in the toolbar) instead of
  * being sent to the editor, and a results row is drawn over the suggestion strip with the
  * matching emoji or the live translation.
@@ -66,6 +67,8 @@ public final class TranslateBoardBar extends LinearLayout implements View.OnClic
         Locale tbGetCurrentLocale();
         void tbOnModeChanged();
         void tbPerformKeyFeedback(View view);
+        /** Switch back to the emoji palette (closing emoji search). */
+        void tbShowEmojiPalette();
     }
 
     public static final int MODE_NONE = 0;
@@ -87,7 +90,6 @@ public final class TranslateBoardBar extends LinearLayout implements View.OnClic
     private View mIdleGroup;
     private View mActiveGroup;
     private View mBtnTranslate;
-    private View mBtnEmoji;
     private ImageButton mBtnClose;
     private ImageView mModeIcon;
     private TextView mQuery;
@@ -131,7 +133,6 @@ public final class TranslateBoardBar extends LinearLayout implements View.OnClic
         mIdleGroup = findViewById(R.id.tb_idle_group);
         mActiveGroup = findViewById(R.id.tb_active_group);
         mBtnTranslate = findViewById(R.id.tb_btn_translate);
-        mBtnEmoji = findViewById(R.id.tb_btn_emoji);
         mBtnClose = findViewById(R.id.tb_btn_close);
         mModeIcon = findViewById(R.id.tb_mode_icon);
         mQuery = findViewById(R.id.tb_query);
@@ -146,17 +147,17 @@ public final class TranslateBoardBar extends LinearLayout implements View.OnClic
         mTextColor = probe.getCurrentTextColor();
         mQuery.setTextColor(mTextColors);
 
-        for (final int id : new int[] { R.id.tb_btn_translate_icon, R.id.tb_btn_emoji_icon }) {
+        for (final int id : new int[] { R.id.tb_btn_translate_icon }) {
             ((ImageView) findViewById(id)).setImageTintList(mTextColors);
         }
-        for (final int id : new int[] { R.id.tb_btn_translate_text, R.id.tb_btn_emoji_text }) {
+        for (final int id : new int[] { R.id.tb_btn_translate_text }) {
             ((TextView) findViewById(id)).setTextColor(mTextColors);
         }
         mBtnClose.setImageTintList(mTextColors);
         mLangSwap.setImageTintList(mTextColors);
         mModeIcon.setImageTintList(mTextColors);
 
-        for (final View v : new View[] { mBtnTranslate, mBtnEmoji, mBtnClose, mLangSource,
+        for (final View v : new View[] { mBtnTranslate, mBtnClose, mLangSource,
                 mLangSwap, mLangTarget, mQuery }) {
             v.setOnClickListener(this);
         }
@@ -721,10 +722,10 @@ public final class TranslateBoardBar extends LinearLayout implements View.OnClic
         mHost.tbPerformKeyFeedback(v);
         if (v == mBtnTranslate) {
             startTranslate();
-        } else if (v == mBtnEmoji) {
-            startEmojiSearch();
         } else if (v == mBtnClose) {
+            final boolean wasEmojiSearch = mMode == MODE_EMOJI_SEARCH;
             exitMode();
+            if (wasEmojiSearch) mHost.tbShowEmojiPalette();
         } else if (v == mLangSource) {
             mPicker = mPicker == PICKER_SOURCE ? PICKER_NONE : PICKER_SOURCE;
             render();

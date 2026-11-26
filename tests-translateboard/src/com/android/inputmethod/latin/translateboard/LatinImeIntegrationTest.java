@@ -88,6 +88,16 @@ public class LatinImeIntegrationTest {
         ime.onTextInput(" ");
         assertTrue(query.getText().toString().startsWith("taco "));
 
+        // The close button goes back to the emoji palette.
+        bar.findViewById(R.id.tb_btn_close).performClick();
+        ShadowLooper.idleMainLooper();
+        assertFalse(bar.isCapturingInput());
+        assertEquals(View.VISIBLE,
+                inputView.findViewById(R.id.emoji_palettes_view).getVisibility());
+        ime.onCodeInput(Constants.CODE_EMOJI_SEARCH, Constants.NOT_A_COORDINATE,
+                Constants.NOT_A_COORDINATE, false);
+        assertTrue(bar.isCapturingInput());
+
         // The emoji key leaves search mode.
         ime.onCodeInput(Constants.CODE_EMOJI, Constants.NOT_A_COORDINATE,
                 Constants.NOT_A_COORDINATE, false);

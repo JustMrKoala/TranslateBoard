@@ -37,6 +37,7 @@ public class TranslateBoardTest {
     private TranslateBoardBar mBar;
     private LinearLayout mResultsContainer;
     private final List<String> mCommitted = new ArrayList<>();
+    private boolean mPaletteShown;
 
     private final TranslateBoardBar.Host mHost = new TranslateBoardBar.Host() {
         @Override public void tbCommitText(String text) { mCommitted.add(text); }
@@ -45,6 +46,7 @@ public class TranslateBoardTest {
         @Override public Locale tbGetCurrentLocale() { return new Locale("nl"); }
         @Override public void tbOnModeChanged() {}
         @Override public void tbPerformKeyFeedback(View view) {}
+        @Override public void tbShowEmojiPalette() { mPaletteShown = true; }
     };
 
     @Before
@@ -111,6 +113,8 @@ public class TranslateBoardTest {
         System.out.println("thumbs up -> " + thumbs);
         assertEquals("👍", thumbs.get(0));
         assertTrue(index.search("xqzzvw", 5).isEmpty());
+        // Word/prefix matches win over substrings: "hart" must not give "chart" emoji.
+        assertFalse(index.search("hart", 20).contains("📈"));
     }
 
     @Test
@@ -141,6 +145,12 @@ public class TranslateBoardTest {
         mBar.startEmojiSearch();
         assertFalse(mBar.onCodeInput(Constants.CODE_DELETE, -1));
         assertFalse(mBar.onCodeInput(0, Constants.CODE_ENTER));
+        // The close button returns to the emoji palette.
+        type("x");
+        mBar.findViewById(R.id.tb_btn_close).performClick();
+        assertTrue(mPaletteShown);
+        assertFalse(mBar.isCapturingInput());
+        mBar.startEmojiSearch();
         // Emoji key closes the search.
         assertFalse(mBar.onCodeInput(Constants.CODE_EMOJI, -1));
         assertFalse(mBar.isCapturingInput());
