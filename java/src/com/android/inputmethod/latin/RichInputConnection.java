@@ -231,10 +231,16 @@ public final class RichInputConnection implements PrivateCommandPerformer {
      */
     public boolean resetCachesUponCursorMoveAndReturnSuccess(final int newSelStart,
             final int newSelEnd, final boolean shouldFinishComposition) {
+        // TranslateBoard: remember what we believe is before the cursor, in case the editor
+        // answers with stale text (see reloadTextCache).
+        final int oldExpectedSelStart = mExpectedSelStart;
+        final String optimisticText =
+                mCommittedTextBeforeComposingText.toString() + mComposingText;
         mExpectedSelStart = newSelStart;
         mExpectedSelEnd = newSelEnd;
         mComposingText.setLength(0);
-        final boolean didReloadTextSuccessfully = reloadTextCache();
+        final boolean didReloadTextSuccessfully =
+                reloadTextCache(optimisticText, oldExpectedSelStart);
         if (!didReloadTextSuccessfully) {
             if (shouldFinishComposition && isConnected()) {
                 // The caller asked to end composition, so the editor span must not outlive our
@@ -256,6 +262,18 @@ public final class RichInputConnection implements PrivateCommandPerformer {
      * @return true if successful
      */
     private boolean reloadTextCache() {
+        return reloadTextCache(null, INVALID_CURSOR_POSITION);
+    }
+
+    /**
+     * Reload the cached text from the InputConnection, falling back to {@code optimisticText}
+     * (the text we believed was before {@code optimisticSelStart}) when the editor's answer is
+     * inconsistent with the expected cursor position.
+     *
+     * @return true if successful
+     */
+    private boolean reloadTextCache(@Nullable final String optimisticText,
+            final int optimisticSelStart) {
         mCommittedTextBeforeComposingText.setLength(0);
         mIC = mParent.getCurrentInputConnection();
         // Call upon the inputconnection directly since our own method is using the cache, and
@@ -273,8 +291,49 @@ public final class RichInputConnection implements PrivateCommandPerformer {
             Log.e(TAG, "Unable to connect to the editor to retrieve text.");
             return false;
         }
-        mCommittedTextBeforeComposingText.append(textBeforeCursor);
+        mCommittedTextBeforeComposingText.append(chooseTextBeforeCursor(textBeforeCursor,
+                mExpectedSelStart, optimisticText, optimisticSelStart));
         return true;
+    }
+
+    /**
+     * TranslateBoard: some editors (notably Jetpack Compose text fields, e.g. in WhatsApp)
+     * can answer getTextBeforeCursor with the text from before the latest edit. Auto-caps is
+     * computed from this text, so stale text makes the shift state lag one key press behind
+     * (first letter lowercase, following letters uppercase).
+     *
+     * <p>The editor's text is consistent only if its length matches the cursor position
+     * (capped at the requested size). If it is not, prefer what we know for sure: nothing is
+     * before position 0, and our own optimistic text when the cursor is where we expected it
+     * (or before it, when our text covers the field from its start).
+     */
+    static CharSequence chooseTextBeforeCursor(@Nonnull final CharSequence editorText,
+            final int selStart, @Nullable final String optimisticText,
+            final int optimisticSelStart) {
+        if (selStart < 0) {
+            return editorText;
+        }
+        final int expectedLength = Math.min(selStart, Constants.EDITOR_CONTENTS_CACHE_SIZE);
+        if (editorText.length() == expectedLength) {
+            return editorText;
+        }
+        if (selStart == 0) {
+            Log.d(TAG, "Editor returned text before position 0; ignoring it.");
+            return "";
+        }
+        if (optimisticText != null && optimisticSelStart >= 0) {
+            if (optimisticText.length() == optimisticSelStart && selStart <= optimisticSelStart) {
+                // Our text covers the field from its start: cut it at the new cursor.
+                final String before = optimisticText.substring(0, selStart);
+                Log.d(TAG, "Editor returned stale text; using optimistic cache.");
+                return before.substring(before.length() - expectedLength);
+            }
+            if (selStart == optimisticSelStart && optimisticText.length() >= expectedLength) {
+                Log.d(TAG, "Editor returned stale text; using optimistic cache.");
+                return optimisticText.substring(optimisticText.length() - expectedLength);
+            }
+        }
+        return editorText;
     }
 
     public boolean hasComposingText() {
