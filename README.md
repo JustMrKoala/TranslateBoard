@@ -11,6 +11,8 @@ met twee extra functies:
   vertaling of druk op Enter om hem in te voegen. Of vertaal met één tik de selectie / alle
   tekst in het tekstveld (met *Ongedaan maken*).
 
+![Screenshots](docs/screenshots.png)
+
 De rest is het ongewijzigde GrapheneOS-toetsenbord (zelfde lay-outs, woordenboeken, autocorrectie).
 
 ## Installeren
