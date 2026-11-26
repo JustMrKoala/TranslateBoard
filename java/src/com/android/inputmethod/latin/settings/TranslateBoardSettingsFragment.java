@@ -1,0 +1,75 @@
+/*
+ * Copyright (C) 2026 TranslateBoard contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.inputmethod.latin.settings;
+
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.preference.ListPreference;
+import android.preference.Preference;
+
+import com.android.inputmethod.latin.R;
+import com.android.inputmethod.latin.translateboard.TranslateBoardSettings;
+
+/** Settings screen for the TranslateBoard translation and emoji search features. */
+public final class TranslateBoardSettingsFragment extends SubScreenFragment {
+    @Override
+    public void onCreate(final Bundle icicle) {
+        super.onCreate(icicle);
+        addPreferencesFromResource(R.xml.prefs_screen_translateboard);
+
+        final ListPreference target =
+                (ListPreference) findPreference(TranslateBoardSettings.PREF_TARGET_LANG);
+        final String[] codes = TranslateBoardSettings.LANGUAGES;
+        final String[] names = new String[codes.length];
+        for (int i = 0; i < codes.length; i++) {
+            names[i] = TranslateBoardSettings.displayName(codes[i]);
+        }
+        target.setEntries(names);
+        target.setEntryValues(codes);
+        target.setValue(TranslateBoardSettings.targetLanguage(getActivity()));
+        refresh();
+    }
+
+    @Override
+    public void onSharedPreferenceChanged(final SharedPreferences prefs, final String key) {
+        refresh();
+    }
+
+    private void refresh() {
+        updateListPreferenceSummaryToCurrentValue(TranslateBoardSettings.PREF_PROVIDER);
+        updateListPreferenceSummaryToCurrentValue(TranslateBoardSettings.PREF_TARGET_LANG);
+        final String provider = TranslateBoardSettings.provider(getActivity());
+        setPreferenceEnabled(TranslateBoardSettings.PREF_LINGVA_URL,
+                TranslateBoardSettings.PROVIDER_LINGVA.equals(provider));
+        setPreferenceEnabled(TranslateBoardSettings.PREF_LIBRE_URL,
+                TranslateBoardSettings.PROVIDER_LIBRE.equals(provider));
+        setPreferenceEnabled(TranslateBoardSettings.PREF_LIBRE_KEY,
+                TranslateBoardSettings.PROVIDER_LIBRE.equals(provider));
+        setPreferenceEnabled(TranslateBoardSettings.PREF_DEEPL_KEY,
+                TranslateBoardSettings.PROVIDER_DEEPL.equals(provider));
+        for (final String key : new String[] { TranslateBoardSettings.PREF_LINGVA_URL,
+                TranslateBoardSettings.PREF_LIBRE_URL }) {
+            final Preference p = findPreference(key);
+            if (p != null) {
+                p.setSummary(getSharedPreferences().getString(key,
+                        TranslateBoardSettings.PREF_LINGVA_URL.equals(key)
+                                ? TranslateBoardSettings.DEFAULT_LINGVA_URL
+                                : TranslateBoardSettings.DEFAULT_LIBRE_URL));
+            }
+        }
+    }
+}

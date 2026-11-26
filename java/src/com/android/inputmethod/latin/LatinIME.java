@@ -88,6 +88,7 @@ import com.android.inputmethod.latin.settings.Settings;
 import com.android.inputmethod.latin.settings.SettingsActivity;
 import com.android.inputmethod.latin.settings.SettingsValues;
 import com.android.inputmethod.latin.suggestions.SuggestionStripView;
+import com.android.inputmethod.latin.translateboard.TranslateBoardBar;
 import com.android.inputmethod.latin.suggestions.SuggestionStripViewAccessor;
 import com.android.inputmethod.latin.touchinputconsumer.GestureConsumer;
 import com.android.inputmethod.latin.utils.ApplicationUtils;
@@ -158,6 +159,50 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     private View mInputView;
     private InsetsUpdater mInsetsUpdater;
     private SuggestionStripView mSuggestionStripView;
+    // TranslateBoard: translate / emoji search toolbar.
+    private TranslateBoardBar mTranslateBoardBar;
+    private boolean mTranslateBoardBypass;
+
+    private final TranslateBoardBar.Host mTranslateBoardHost = new TranslateBoardBar.Host() {
+        @Override
+        public void tbCommitText(final String text) {
+            mTranslateBoardBypass = true;
+            try {
+                onTextInput(text);
+            } finally {
+                mTranslateBoardBypass = false;
+            }
+        }
+
+        @Override
+        public void tbFinishComposing() {
+            mInputLogic.finishInput();
+            setNeutralSuggestionStrip();
+        }
+
+        @Override
+        public android.view.inputmethod.InputConnection tbGetInputConnection() {
+            return getCurrentInputConnection();
+        }
+
+        @Override
+        public Locale tbGetCurrentLocale() {
+            return mRichImm.getCurrentSubtypeLocale();
+        }
+
+        @Override
+        public void tbOnModeChanged() {
+            if (mInputView != null) {
+                mInputView.requestLayout();
+            }
+        }
+
+        @Override
+        public void tbPerformKeyFeedback(final View view) {
+            AudioAndHapticFeedbackManager.getInstance().performHapticAndAudioFeedback(
+                    Constants.CODE_UNSPECIFIED, view);
+        }
+    };
 
     private RichInputMethodManager mRichImm;
     @UsedForTesting final KeyboardSwitcher mKeyboardSwitcher;
@@ -906,6 +951,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             mSuggestionStripView.setListener(this, view);
             mSuggestionStripView.resetPasteActionState();
         }
+        mTranslateBoardBar = (TranslateBoardBar)view.findViewById(R.id.tb_toolbar);
+        if (mTranslateBoardBar != null) {
+            mTranslateBoardBar.init(mTranslateBoardHost, view);
+        }
     }
 
     @Override
@@ -978,6 +1027,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     @SuppressWarnings("deprecation")
     void onStartInputViewInternal(final EditorInfo editorInfo, final boolean restarting) {
         super.onStartInputView(editorInfo, restarting);
+        if (mTranslateBoardBar != null) {
+            mTranslateBoardBar.onStartInputView(editorInfo);
+        }
 
         mDictionaryFacilitator.onStartInput();
         // Switch to the null consumer to handle cases leading to early exit below, for which we
@@ -1174,6 +1226,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     void onFinishInputViewInternal(final boolean finishingInput) {
         super.onFinishInputView(finishingInput);
+        if (mTranslateBoardBar != null) {
+            mTranslateBoardBar.onFinishInputView();
+        }
         cleanupInternalStateForFinishInput();
     }
 
@@ -1335,7 +1390,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         final int suggestionsHeight = (!mKeyboardSwitcher.isShowingEmojiPalettes()
                 && mSuggestionStripView.getVisibility() == View.VISIBLE)
                 ? mSuggestionStripView.getHeight() : 0;
-        final int visibleTopY = inputHeight - visibleKeyboardView.getHeight() - suggestionsHeight;
+        final int translateBoardHeight = (!mKeyboardSwitcher.isShowingEmojiPalettes()
+                && mTranslateBoardBar != null)
+                ? mTranslateBoardBar.getExtraTouchableHeight(suggestionsHeight > 0) : 0;
+        final int visibleTopY = inputHeight - visibleKeyboardView.getHeight() - suggestionsHeight
+                - translateBoardHeight;
         mSuggestionStripView.setMoreSuggestionsHeight(visibleTopY);
         // Need to set expanded touchable region only if a keyboard view is being shown.
         if (visibleKeyboardView.isShown()) {
@@ -1524,6 +1583,14 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     @Override
     public void onCodeInput(final int codePoint, final int x, final int y,
             final boolean isKeyRepeat) {
+        if (codePoint == Constants.CODE_EMOJI_SEARCH) {
+            // TranslateBoard: search key in the emoji palette.
+            onCodeInput(Constants.CODE_ALPHA_FROM_EMOJI, x, y, false /* isKeyRepeat */);
+            if (mTranslateBoardBar != null) {
+                mTranslateBoardBar.startEmojiSearch();
+            }
+            return;
+        }
         // TODO: this processing does not belong inside LatinIME, the caller should be doing this.
         final MainKeyboardView mainKeyboardView = mKeyboardSwitcher.getMainKeyboardView();
         // x and y include some padding, but everything down the line (especially native
@@ -1541,6 +1608,14 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     // This method is public for testability of LatinIME, but also in the future it should
     // completely replace #onCodeInput.
     public void onEvent(@Nonnull final Event event) {
+        if (!mTranslateBoardBypass && mTranslateBoardBar != null
+                && mTranslateBoardBar.isCapturingInput()
+                && mTranslateBoardBar.onCodeInput(event.mKeyCode, event.mCodePoint)) {
+            // TranslateBoard consumed the key; still let the keyboard update its shift state.
+            mKeyboardSwitcher.onEvent(event, getCurrentAutoCapsState(),
+                    getCurrentRecapitalizeState());
+            return;
+        }
         if (Constants.CODE_SHORTCUT == event.mKeyCode) {
             mRichImm.switchToShortcutIme(this);
         }
@@ -1573,6 +1648,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     // Called from PointerTracker through the KeyboardActionListener interface
     @Override
     public void onTextInput(final String rawText) {
+        if (!mTranslateBoardBypass && mTranslateBoardBar != null
+                && mTranslateBoardBar.onTextInput(rawText)) {
+            return;
+        }
         // TODO: have the keyboard pass the correct key code when we need it.
         final Event event = Event.createSoftwareTextEvent(rawText, Constants.CODE_OUTPUT_TEXT);
         final InputTransaction completeInputTransaction =

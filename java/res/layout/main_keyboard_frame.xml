@@ -25,15 +25,45 @@
     android:layout_gravity="bottom"
     android:orientation="vertical" >
 
-    <!-- To ensure that key preview popup is correctly placed when the current system locale is
-         one of RTL locales, layoutDirection="ltr" is needed in the SDK version 17+. -->
-    <com.android.inputmethod.latin.suggestions.SuggestionStripView
-        android:id="@+id/suggestion_strip_view"
-        android:layoutDirection="ltr"
+    <!-- TranslateBoard: toolbar with translate / emoji search actions. -->
+    <com.android.inputmethod.latin.translateboard.TranslateBoardBar
+        android:id="@+id/tb_toolbar"
+        android:layoutDirection="locale"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/config_suggestions_strip_height"
-        android:gravity="center_vertical"
+        android:layout_height="@dimen/tb_toolbar_height"
+        android:orientation="horizontal"
         style="?attr/suggestionStripViewStyle" />
+    <FrameLayout
+        android:id="@+id/tb_strip_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <!-- To ensure that key preview popup is correctly placed when the current system locale is
+             one of RTL locales, layoutDirection="ltr" is needed in the SDK version 17+. -->
+        <com.android.inputmethod.latin.suggestions.SuggestionStripView
+            android:id="@+id/suggestion_strip_view"
+            android:layoutDirection="ltr"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/config_suggestions_strip_height"
+            android:gravity="center_vertical"
+            style="?attr/suggestionStripViewStyle" />
+        <!-- TranslateBoard: emoji results / translation preview, drawn over the suggestions. -->
+        <HorizontalScrollView
+            android:id="@+id/tb_results"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/config_suggestions_strip_height"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbars="none"
+            android:visibility="gone"
+            style="?attr/suggestionStripViewStyle">
+            <LinearLayout
+                android:id="@+id/tb_results_container"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+    </FrameLayout>
 
     <!-- To ensure that key preview popup is correctly placed when the current system locale is
          one of RTL locales, layoutDirection="ltr" is needed in the SDK version 17+. -->

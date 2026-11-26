@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    android:title="@string/tb_settings_title"
+    android:key="screen_translateboard">
+    <CheckBoxPreference
+        android:key="tb_show_toolbar"
+        android:title="@string/tb_settings_show_toolbar"
+        android:summary="@string/tb_settings_show_toolbar_summary"
+        android:defaultValue="true"
+        android:persistent="true" />
+    <PreferenceCategory android:title="@string/tb_settings_category_translation">
+        <ListPreference
+            android:key="tb_provider"
+            android:title="@string/tb_settings_provider"
+            android:entries="@array/tb_provider_entries"
+            android:entryValues="@array/tb_provider_values"
+            android:defaultValue="google"
+            android:summary="%s"
+            android:persistent="true" />
+        <ListPreference
+            android:key="tb_target_lang"
+            android:title="@string/tb_settings_target"
+            android:summary="%s"
+            android:persistent="true" />
+        <EditTextPreference
+            android:key="tb_lingva_url"
+            android:title="@string/tb_settings_lingva_url"
+            android:defaultValue="https://lingva.ml"
+            android:inputType="textUri"
+            android:singleLine="true"
+            android:persistent="true" />
+        <EditTextPreference
+            android:key="tb_libre_url"
+            android:title="@string/tb_settings_libre_url"
+            android:defaultValue="https://libretranslate.com"
+            android:inputType="textUri"
+            android:singleLine="true"
+            android:persistent="true" />
+        <EditTextPreference
+            android:key="tb_libre_key"
+            android:title="@string/tb_settings_libre_key"
+            android:inputType="textPassword"
+            android:singleLine="true"
+            android:persistent="true" />
+        <EditTextPreference
+            android:key="tb_deepl_key"
+            android:title="@string/tb_settings_deepl_key"
+            android:inputType="textPassword"
+            android:singleLine="true"
+            android:persistent="true" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/tb_settings_privacy_title">
+        <Preference
+            android:key="tb_privacy"
+            android:selectable="false"
+            android:summary="@string/tb_settings_privacy" />
+    </PreferenceCategory>
+</PreferenceScreen>

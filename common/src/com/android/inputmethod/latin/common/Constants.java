@@ -250,6 +250,8 @@ public final class Constants {
     public static final int CODE_SHIFT_ENTER = -12;
     public static final int CODE_SYMBOL_SHIFT = -13;
     public static final int CODE_ALPHA_FROM_EMOJI = -14;
+    // TranslateBoard: search key in the emoji palette.
+    public static final int CODE_EMOJI_SEARCH = -16;
     // Code value representing the code is not specified.
     public static final int CODE_UNSPECIFIED = -15;
 

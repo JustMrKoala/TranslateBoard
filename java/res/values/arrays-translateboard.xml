@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="tb_provider_entries">
+        <item>@string/tb_settings_provider_google</item>
+        <item>@string/tb_settings_provider_lingva</item>
+        <item>@string/tb_settings_provider_libre</item>
+        <item>@string/tb_settings_provider_deepl</item>
+    </string-array>
+    <string-array name="tb_provider_values" translatable="false">
+        <item>google</item>
+        <item>lingva</item>
+        <item>libretranslate</item>
+        <item>deepl</item>
+    </string-array>
+</resources>

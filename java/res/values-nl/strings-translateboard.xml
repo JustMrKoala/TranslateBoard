@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tb_translate">Vertalen</string>
+    <string name="tb_emoji_search">Emoji zoeken</string>
+    <string name="tb_close">Sluiten</string>
+    <string name="tb_source_language">Brontaal</string>
+    <string name="tb_target_language">Doeltaal</string>
+    <string name="tb_swap_languages">Talen omwisselen</string>
+    <string name="tb_auto">Auto</string>
+    <string name="tb_emoji_hint">Typ om emoji te zoeken…</string>
+    <string name="tb_translate_hint">Typ tekst om te vertalen…</string>
+    <string name="tb_emoji_start_typing">Typ een woord, bijv. hart, lachen, kat</string>
+    <string name="tb_emoji_none">Geen emoji gevonden</string>
+    <string name="tb_emoji_loading">Emoji laden…</string>
+    <string name="tb_translate_field">Tekst in veld vertalen</string>
+    <string name="tb_translate_selection">Selectie vertalen</string>
+    <string name="tb_translating">Vertalen…</string>
+    <string name="tb_insert">Invoegen</string>
+    <string name="tb_undo">Ongedaan maken</string>
+    <string name="tb_translated">Vertaald</string>
+    <string name="tb_field_empty">Het tekstveld is leeg</string>
+    <string name="tb_error">Vertalen mislukt: %s</string>
+    <string name="tb_pick_source">Van:</string>
+    <string name="tb_pick_target">Naar:</string>
+    <string name="tb_detected">herkend: %s</string>
+
+    <string name="tb_settings_title">Vertalen &amp; emoji zoeken</string>
+    <string name="tb_settings_show_toolbar">Werkbalk tonen</string>
+    <string name="tb_settings_show_toolbar_summary">Knoppen voor vertalen en emoji zoeken boven de suggesties</string>
+    <string name="tb_settings_category_translation">Vertalen</string>
+    <string name="tb_settings_provider">Vertaaldienst</string>
+    <string name="tb_settings_provider_google">Google Translate (geen sleutel nodig)</string>
+    <string name="tb_settings_provider_lingva">Lingva (privacyvriendelijke Google-frontend)</string>
+    <string name="tb_settings_provider_libre">LibreTranslate (open source, zelf te hosten)</string>
+    <string name="tb_settings_provider_deepl">DeepL (API-sleutel vereist)</string>
+    <string name="tb_settings_lingva_url">Lingva-server</string>
+    <string name="tb_settings_libre_url">LibreTranslate-server</string>
+    <string name="tb_settings_libre_key">LibreTranslate API-sleutel (optioneel)</string>
+    <string name="tb_settings_deepl_key">DeepL API-sleutel</string>
+    <string name="tb_settings_target">Standaard doeltaal</string>
+    <string name="tb_settings_privacy">Tekst wordt alleen naar de gekozen vertaaldienst gestuurd wanneer je de vertaalfunctie gebruikt. Wachtwoordvelden worden nooit vertaald. Op GrapheneOS kun je de Netwerk-toestemming van deze app intrekken om vertalen volledig uit te schakelen.</string>
+    <string name="tb_settings_privacy_title">Privacy</string>
+</resources>

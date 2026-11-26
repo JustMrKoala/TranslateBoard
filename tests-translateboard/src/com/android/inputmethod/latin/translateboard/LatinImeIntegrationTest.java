@@ -1,0 +1,114 @@
+package com.android.inputmethod.latin.translateboard;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.widget.TextView;
+
+import com.android.inputmethod.latin.LatinIME;
+import com.android.inputmethod.latin.R;
+import com.android.inputmethod.latin.common.Constants;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLooper;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 35, shadows = { ShadowImmWithSubtypes.class, ShadowTabHostFixed.class })
+public class LatinImeIntegrationTest {
+    /** Registers this IME and its subtypes with the shadow InputMethodManager. */
+    void registerIme() {
+        final android.content.Context app =
+                org.robolectric.RuntimeEnvironment.getApplication();
+        final android.content.Intent intent = new android.content.Intent(
+                android.view.inputmethod.InputMethod.SERVICE_INTERFACE).setPackage(
+                app.getPackageName());
+        final java.util.List<android.content.pm.ResolveInfo> services =
+                app.getPackageManager().queryIntentServices(intent,
+                        android.content.pm.PackageManager.GET_META_DATA);
+        assertFalse("IME service not in manifest", services.isEmpty());
+        try {
+            final android.view.inputmethod.InputMethodInfo imi =
+                    new android.view.inputmethod.InputMethodInfo(app, services.get(0));
+            final android.view.inputmethod.InputMethodManager imm =
+                    app.getSystemService(android.view.inputmethod.InputMethodManager.class);
+            org.robolectric.Shadows.shadowOf(imm).setInputMethodInfoList(
+                    java.util.Collections.singletonList(imi));
+            org.robolectric.Shadows.shadowOf(imm).setEnabledInputMethodInfoList(
+                    java.util.Collections.singletonList(imi));
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Test
+    public void toolbarIsWiredIntoLatinIme() {
+        final String hostLib = System.getProperty("tb.hostlib", "");
+        org.junit.Assume.assumeTrue("needs -Dtb.hostlib=<dir with host libjni_latinime.so>, got '"
+                + hostLib + "' / " + System.getProperty("java.library.path"),
+                new java.io.File(hostLib, "libjni_latinime.so").exists());
+        EmojiSearchIndex.sSkipGlyphCheck = true;
+        registerIme();
+        final LatinIME ime = Robolectric.buildService(LatinIME.class).create().get();
+        final View inputView = ime.onCreateInputView();
+        ime.setInputView(inputView);
+        final EditorInfo ei = new EditorInfo();
+        ei.inputType = android.text.InputType.TYPE_CLASS_TEXT;
+        ei.packageName = "com.example";
+        ime.onStartInput(ei, false);
+        ime.onStartInputView(ei, false);
+        ShadowLooper.idleMainLooper();
+
+        final TranslateBoardBar bar = inputView.findViewById(R.id.tb_toolbar);
+        assertNotNull(bar);
+        assertEquals(View.VISIBLE, bar.getVisibility());
+
+        // Emoji search key in the emoji palette switches back to letters and opens the search.
+        ime.onCodeInput(Constants.CODE_EMOJI_SEARCH, Constants.NOT_A_COORDINATE,
+                Constants.NOT_A_COORDINATE, false);
+        ShadowLooper.idleMainLooper();
+        assertEquals(TranslateBoardBar.MODE_EMOJI_SEARCH, bar.getMode());
+        assertTrue(bar.isCapturingInput());
+
+        // Typed letters go into the search query.
+        for (final char c : "taco".toCharArray()) {
+            ime.onCodeInput(c, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false);
+        }
+        final TextView query = bar.findViewById(R.id.tb_query);
+        assertTrue(query.getText().toString(), query.getText().toString().startsWith("taco"));
+
+        // Multi-character keys too.
+        ime.onTextInput(" ");
+        assertTrue(query.getText().toString().startsWith("taco "));
+
+        // The emoji key leaves search mode.
+        ime.onCodeInput(Constants.CODE_EMOJI, Constants.NOT_A_COORDINATE,
+                Constants.NOT_A_COORDINATE, false);
+        assertFalse(bar.isCapturingInput());
+
+        // Finishing the input view resets the bar.
+        ime.onCodeInput(Constants.CODE_ALPHA_FROM_EMOJI, Constants.NOT_A_COORDINATE,
+                Constants.NOT_A_COORDINATE, false);
+        bar.startTranslate();
+        assertEquals(TranslateBoardBar.MODE_TRANSLATE, bar.getMode());
+        ime.onFinishInputView(true);
+        ShadowLooper.idleMainLooper();
+        assertEquals(TranslateBoardBar.MODE_NONE, bar.getMode());
+
+        // Password fields: no toolbar.
+        final EditorInfo pw = new EditorInfo();
+        pw.inputType = android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD;
+        ime.onStartInput(pw, false);
+        ime.onStartInputView(pw, false);
+        ShadowLooper.idleMainLooper();
+        assertEquals(View.GONE, bar.getVisibility());
+    }
+}

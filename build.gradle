@@ -63,6 +63,9 @@ android {
             res.srcDirs = ['java/res']
             assets.srcDirs = ['java/assets']
         }
+        test {
+            java.srcDirs = ['tests-translateboard/src']
+        }
     }
 
     androidResources {
@@ -84,10 +87,29 @@ android {
     buildFeatures {
         buildConfig false
     }
+
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            all {
+                systemProperty 'tb.network.tests', System.getProperty('tb.network.tests', 'false')
+                // Optional: directory with a host build of libjni_latinime.so for the
+                // LatinIME integration test (see tests-translateboard/README.md).
+                systemProperty 'tb.hostlib', System.getProperty('tb.hostlib', '')
+                systemProperty 'tb.screenshots', System.getProperty('tb.screenshots', '')
+                if (System.getProperty('tb.hostlib')) {
+                    jvmArgs "-Djava.library.path=${System.getProperty('tb.hostlib')}"
+                }
+            }
+        }
+    }
 }
 
 dependencies {
     implementation 'androidx.legacy:legacy-support-v4:1.0.0'
     implementation 'androidx.viewpager:viewpager:1.1.0'
     implementation 'com.google.code.findbugs:jsr305:3.0.2'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16'
 }

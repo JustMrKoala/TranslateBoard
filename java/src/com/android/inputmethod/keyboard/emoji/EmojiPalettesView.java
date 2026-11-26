@@ -77,6 +77,7 @@ public final class EmojiPalettesView extends LinearLayout implements OnTabChange
     private final DeleteKeyOnTouchListener mDeleteKeyOnTouchListener;
 
     private ImageButton mDeleteKey;
+    private ImageButton mSearchKey;
     private TextView mAlphabetKeyLeft;
     private TextView mAlphabetKeyRight;
     private View mSpacebar;
@@ -222,6 +223,12 @@ public final class EmojiPalettesView extends LinearLayout implements OnTabChange
         mAlphabetKeyRight.setTag(Constants.CODE_ALPHA_FROM_EMOJI);
         mAlphabetKeyRight.setOnTouchListener(this);
         mAlphabetKeyRight.setOnClickListener(this);
+        // TranslateBoard: emoji search key.
+        mSearchKey = (ImageButton)findViewById(R.id.emoji_keyboard_search);
+        mSearchKey.setBackgroundResource(mFunctionalKeyBackgroundId);
+        mSearchKey.setTag(Constants.CODE_EMOJI_SEARCH);
+        mSearchKey.setOnTouchListener(this);
+        mSearchKey.setOnClickListener(this);
         mSpacebar = findViewById(R.id.emoji_keyboard_space);
         mSpacebar.setBackgroundResource(mSpacebarBackgroundId);
         mSpacebar.setTag(Constants.CODE_SPACE);
@@ -387,6 +394,8 @@ public final class EmojiPalettesView extends LinearLayout implements OnTabChange
         params.updateParams(mEmojiLayoutParams.getActionBarHeight(), keyVisualAttr);
         setupAlphabetKey(mAlphabetKeyLeft, switchToAlphaLabel, params);
         setupAlphabetKey(mAlphabetKeyRight, switchToAlphaLabel, params);
+        mSearchKey.setImageTintList(
+                android.content.res.ColorStateList.valueOf(params.mFunctionalTextColor));
         mEmojiPager.setAdapter(mEmojiPalettesAdapter);
         mEmojiPager.setCurrentItem(mCurrentPagerPosition);
     }

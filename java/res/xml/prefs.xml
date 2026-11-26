@@ -27,6 +27,10 @@
         android:title="@string/settings_screen_accounts"
         android:key="screen_accounts" />
     <PreferenceScreen
+        android:fragment="com.android.inputmethod.latin.settings.TranslateBoardSettingsFragment"
+        android:title="@string/tb_settings_title"
+        android:key="screen_translateboard" />
+    <PreferenceScreen
         android:fragment="com.android.inputmethod.latin.settings.AppearanceSettingsFragment"
         android:title="@string/settings_screen_appearance"
         android:key="screen_appearance" />

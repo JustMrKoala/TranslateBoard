@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TranslateBoard toolbar, inflated into TranslateBoardBar. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout
+        android:id="@+id/tb_idle_group"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+        <LinearLayout
+            android:id="@+id/tb_btn_translate"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:clickable="true"
+            android:contentDescription="@string/tb_translate"
+            style="?attr/suggestionWordStyle">
+            <ImageView
+                android:id="@+id/tb_btn_translate_icon"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_marginEnd="8dp"
+                android:duplicateParentState="true"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_tb_translate" />
+            <TextView
+                android:id="@+id/tb_btn_translate_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:duplicateParentState="true"
+                android:importantForAccessibility="no"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:text="@string/tb_translate"
+                android:textSize="15sp" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/tb_btn_emoji"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:clickable="true"
+            android:contentDescription="@string/tb_emoji_search"
+            style="?attr/suggestionWordStyle">
+            <ImageView
+                android:id="@+id/tb_btn_emoji_icon"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_marginEnd="8dp"
+                android:duplicateParentState="true"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_tb_emoji" />
+            <TextView
+                android:id="@+id/tb_btn_emoji_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:duplicateParentState="true"
+                android:importantForAccessibility="no"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:text="@string/tb_emoji_search"
+                android:textSize="15sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/tb_active_group"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:visibility="gone">
+        <ImageButton
+            android:id="@+id/tb_btn_close"
+            android:layout_width="48dp"
+            android:layout_height="match_parent"
+            android:minWidth="48dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_tb_close"
+            android:contentDescription="@string/tb_close"
+            style="?attr/suggestionWordStyle" />
+        <ImageView
+            android:id="@+id/tb_mode_icon"
+            android:layout_width="24dp"
+            android:layout_height="match_parent"
+            android:scaleType="centerInside"
+            android:importantForAccessibility="no" />
+        <TextView
+            android:id="@+id/tb_query"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical|start"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:singleLine="true"
+            android:ellipsize="start"
+            android:textSize="16sp" />
+        <LinearLayout
+            android:id="@+id/tb_lang_group"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/tb_lang_source"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:minWidth="44dp"
+                android:singleLine="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textSize="14sp"
+                android:contentDescription="@string/tb_source_language"
+                style="?attr/suggestionWordStyle" />
+            <ImageButton
+                android:id="@+id/tb_lang_swap"
+                android:layout_width="36dp"
+                android:layout_height="match_parent"
+                android:minWidth="36dp"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_tb_swap"
+                android:contentDescription="@string/tb_swap_languages"
+                style="?attr/suggestionWordStyle" />
+            <TextView
+                android:id="@+id/tb_lang_target"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:minWidth="44dp"
+                android:singleLine="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textSize="14sp"
+                android:contentDescription="@string/tb_target_language"
+                style="?attr/suggestionWordStyle" />
+        </LinearLayout>
+    </LinearLayout>
+</merge>
