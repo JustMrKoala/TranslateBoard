@@ -68,6 +68,9 @@ public final class RichInputConnection implements PrivateCommandPerformer {
     private static final int NUM_CHARS_TO_GET_AFTER_CURSOR = 40;
     private static final int INVALID_CURSOR_POSITION = -1;
 
+    /** TranslateBoard: the last attempt to read the text before the cursor got no answer. */
+    private boolean mTextBeforeCursorUnknown;
+
     /**
      * The amount of time a {@link #reloadTextCache} call needs to take for the keyboard to enter
      * the {@link #hasSlowInputConnection} state.
@@ -284,6 +287,18 @@ public final class RichInputConnection implements PrivateCommandPerformer {
                 Constants.EDITOR_CONTENTS_CACHE_SIZE,
                 0 /* flags */);
         if (null == textBeforeCursor) {
+            // TranslateBoard: busy apps (e.g. WhatsApp) sometimes don't answer in time. If we
+            // know the text ourselves, keep using it instead of an empty cache, which would
+            // turn on auto-caps in the middle of a word.
+            final CharSequence known = chooseTextBeforeCursor(null, mExpectedSelStart,
+                    optimisticText, optimisticSelStart);
+            if (known != null) {
+                Log.d(TAG, "Editor did not return text; using optimistic cache.");
+                mCommittedTextBeforeComposingText.append(known);
+                mTextBeforeCursorUnknown = false;
+                return true;
+            }
+            mTextBeforeCursorUnknown = true;
             // For some reason the app thinks we are not connected to it. This looks like a
             // framework bug... Fall back to ground state and return false.
             mExpectedSelStart = INVALID_CURSOR_POSITION;
@@ -293,6 +308,7 @@ public final class RichInputConnection implements PrivateCommandPerformer {
         }
         mCommittedTextBeforeComposingText.append(chooseTextBeforeCursor(textBeforeCursor,
                 mExpectedSelStart, optimisticText, optimisticSelStart));
+        mTextBeforeCursorUnknown = false;
         return true;
     }
 
@@ -306,15 +322,18 @@ public final class RichInputConnection implements PrivateCommandPerformer {
      * (capped at the requested size). If it is not, prefer what we know for sure: nothing is
      * before position 0, and our own optimistic text when the cursor is where we expected it
      * (or before it, when our text covers the field from its start).
+     *
+     * <p>{@code editorText} is null when the editor did not answer; the result is then null
+     * if we don't know the text either.
      */
-    static CharSequence chooseTextBeforeCursor(@Nonnull final CharSequence editorText,
+    static CharSequence chooseTextBeforeCursor(@Nullable final CharSequence editorText,
             final int selStart, @Nullable final String optimisticText,
             final int optimisticSelStart) {
         if (selStart < 0) {
             return editorText;
         }
         final int expectedLength = Math.min(selStart, Constants.EDITOR_CONTENTS_CACHE_SIZE);
-        if (editorText.length() == expectedLength) {
+        if (editorText != null && editorText.length() == expectedLength) {
             return editorText;
         }
         if (selStart == 0) {
@@ -455,6 +474,13 @@ public final class RichInputConnection implements PrivateCommandPerformer {
                 Log.w(TAG, "Unable to connect to the editor. "
                         + "Setting caps mode without knowing text.");
             }
+        }
+        // TranslateBoard: an empty cache because the editor did not answer does not mean we are
+        // at the start of the text. Turning auto-caps on here makes busy apps such as WhatsApp
+        // type "hALLO"; leave it off instead.
+        if (mTextBeforeCursorUnknown && mCommittedTextBeforeComposingText.length() == 0
+                && 0 != mExpectedSelStart) {
+            return Constants.TextUtils.CAP_MODE_OFF;
         }
         // This never calls InputConnection#getCapsMode - in fact, it's a static method that
         // never blocks or initiates IPC.

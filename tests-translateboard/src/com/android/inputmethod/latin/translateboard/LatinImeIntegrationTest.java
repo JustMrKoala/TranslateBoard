@@ -24,7 +24,7 @@ import org.robolectric.shadows.ShadowLooper;
 @Config(sdk = 35, shadows = { ShadowImmWithSubtypes.class, ShadowTabHostFixed.class })
 public class LatinImeIntegrationTest {
     /** Registers this IME and its subtypes with the shadow InputMethodManager. */
-    void registerIme() {
+    public void registerIme() {
         final android.content.Context app =
                 org.robolectric.RuntimeEnvironment.getApplication();
         final android.content.Intent intent = new android.content.Intent(
