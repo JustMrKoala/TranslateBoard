@@ -72,6 +72,18 @@ public class LatinImeIntegrationTest {
         assertEquals(View.GONE, bar.getVisibility());
         final View translateKey = inputView.findViewById(R.id.suggestions_strip_translate_key);
         assertEquals(View.VISIBLE, translateKey.getVisibility());
+        // With the voice key shown, the translate key stays, just left of it.
+        final com.android.inputmethod.latin.suggestions.SuggestionStripView strip =
+                inputView.findViewById(R.id.suggestion_strip_view);
+        inputView.findViewById(R.id.suggestions_strip_voice_key).setVisibility(View.VISIBLE);
+        strip.setTranslateAvailable(true);
+        assertEquals(View.VISIBLE, translateKey.getVisibility());
+        assertTrue(((android.view.ViewGroup.MarginLayoutParams) translateKey.getLayoutParams())
+                .rightMargin > 0);
+        inputView.findViewById(R.id.suggestions_strip_voice_key).setVisibility(View.INVISIBLE);
+        strip.setTranslateAvailable(true);
+        assertEquals(0, ((android.view.ViewGroup.MarginLayoutParams) translateKey
+                .getLayoutParams()).rightMargin);
         translateKey.performClick();
         ShadowLooper.idleMainLooper();
         assertEquals(TranslateBoardBar.MODE_TRANSLATE, bar.getMode());

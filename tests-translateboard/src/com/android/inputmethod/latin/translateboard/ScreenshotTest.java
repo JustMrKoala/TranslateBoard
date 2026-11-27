@@ -65,6 +65,13 @@ public class ScreenshotTest {
         final View frame = inputView.findViewById(R.id.main_keyboard_frame);
         layout(frame);
         save(frame, new File(dir, "1-idle.png"));
+        final View voiceKey = inputView.findViewById(R.id.suggestions_strip_voice_key);
+        voiceKey.setVisibility(View.VISIBLE);
+        ((com.android.inputmethod.latin.suggestions.SuggestionStripView) inputView.findViewById(
+                R.id.suggestion_strip_view)).setTranslateAvailable(true);
+        layout(frame);
+        save(frame, new File(dir, "1b-idle-with-mic.png"));
+        voiceKey.setVisibility(View.INVISIBLE);
 
         final TranslateBoardBar bar = inputView.findViewById(R.id.tb_toolbar);
         bar.startEmojiSearch();

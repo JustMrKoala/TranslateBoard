@@ -161,12 +161,6 @@ public final class SuggestionStripView extends RelativeLayout implements
         keyboardAttr.recycle();
         mVoiceKey.setImageDrawable(iconVoice);
         mVoiceKey.setOnClickListener(this);
-        // TranslateBoard: long-press the voice key to translate when it takes the translate slot.
-        mVoiceKey.setOnLongClickListener(v -> {
-            if (!mTranslateAvailable) return false;
-            onClick(mTranslateKey);
-            return true;
-        });
         final TypedArray wordAttr = context.obtainStyledAttributes(attrs,
                 R.styleable.SuggestionStripView, defStyle, R.style.SuggestionStripView);
         mTranslateKey.setImageTintList(android.content.res.ColorStateList.valueOf(
@@ -214,8 +208,26 @@ public final class SuggestionStripView extends RelativeLayout implements
     }
 
     private void updateTranslateKey() {
-        mTranslateKey.setVisibility(mTranslateAvailable && mVoiceKey.getVisibility() != VISIBLE
-                ? VISIBLE : GONE);
+        // The translate key takes the voice key's slot, or sits just left of the voice key when
+        // that one is shown; the suggestions then make room for it.
+        final boolean voiceShown = mVoiceKey.getVisibility() == VISIBLE;
+        final Resources res = getResources();
+        final int edge = res.getDimensionPixelSize(R.dimen.config_suggestions_strip_edge_key_width);
+        final int margin = res.getDimensionPixelSize(
+                R.dimen.config_suggestions_strip_horizontal_margin);
+        final int extra = mTranslateAvailable && voiceShown ? edge : 0;
+        mTranslateKey.setVisibility(mTranslateAvailable ? VISIBLE : GONE);
+        final MarginLayoutParams keyLp = (MarginLayoutParams) mTranslateKey.getLayoutParams();
+        keyLp.setMarginEnd(voiceShown ? edge : 0);
+        keyLp.rightMargin = voiceShown ? edge : 0;
+        mTranslateKey.setLayoutParams(keyLp);
+        for (final View v : new View[] { mSuggestionsStrip, mImportantNoticeStrip }) {
+            final MarginLayoutParams lp = (MarginLayoutParams) v.getLayoutParams();
+            if (lp.rightMargin != margin + extra) {
+                lp.rightMargin = margin + extra;
+                v.setLayoutParams(lp);
+            }
+        }
     }
 
     public void setSuggestions(final SuggestedWords suggestedWords, final boolean isRtlLanguage) {
