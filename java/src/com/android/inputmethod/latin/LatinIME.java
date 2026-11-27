@@ -195,6 +195,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             if (mInputView != null) {
                 mInputView.requestLayout();
             }
+            // Auto-caps now follows the bar (or the editor again).
+            mKeyboardSwitcher.requestUpdatingShiftState(getCurrentAutoCapsState(),
+                    getCurrentRecapitalizeState());
         }
 
         @Override
@@ -1501,6 +1504,19 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     }
 
     int getCurrentAutoCapsState() {
+        if (!mTranslateBoardBypass && mTranslateBoardBar != null
+                && mTranslateBoardBar.isCapturingInput()) {
+            // TranslateBoard: keys go to the bar, so auto-caps follows the bar's text, not the
+            // editor's.
+            final SettingsValues sv = mSettings.getCurrent();
+            if (!sv.mAutoCap
+                    || mTranslateBoardBar.getMode() != TranslateBoardBar.MODE_TRANSLATE) {
+                return Constants.TextUtils.CAP_MODE_OFF;
+            }
+            return com.android.inputmethod.latin.utils.CapsModeUtils.getCapsMode(
+                    mTranslateBoardBar.getTypedText(), android.text.TextUtils.CAP_MODE_SENTENCES,
+                    sv.mSpacingAndPunctuations, false /* hasSpaceBefore */);
+        }
         return mInputLogic.getCurrentAutoCapsState(mSettings.getCurrent());
     }
 

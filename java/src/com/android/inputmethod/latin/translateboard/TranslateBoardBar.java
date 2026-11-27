@@ -186,6 +186,11 @@ public final class TranslateBoardBar extends LinearLayout implements View.OnClic
         setVisibility(GONE);
     }
 
+    /** The text typed into the bar (the translate input or emoji query). */
+    public CharSequence getTypedText() {
+        return mBuffer;
+    }
+
     /** Whether the translate key should be offered for the current editor. */
     public boolean isTranslateAvailable() {
         return mEnabledForEditor;

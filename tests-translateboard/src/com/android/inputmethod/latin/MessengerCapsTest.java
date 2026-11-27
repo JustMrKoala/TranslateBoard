@@ -188,6 +188,7 @@ public class MessengerCapsTest {
     }
 
     private LatinIME mIme;
+    private View mInputView;
     private final FakeField mField = new FakeField();
 
     @Before
@@ -198,6 +199,7 @@ public class MessengerCapsTest {
         mIme = Robolectric.buildService(LatinIME.class).create().get();
         mField.mIme = mIme;
         final View inputView = mIme.onCreateInputView();
+        mInputView = inputView;
         mIme.setInputView(inputView);
         setField(InputMethodService.class, "mStartedInputConnection", mField);
         setField(InputMethodService.class, "mInputConnection", mField);
@@ -327,5 +329,20 @@ public class MessengerCapsTest {
         mField.mAnswerNull = true;
         typeLagging("hallo");
         assertEquals("Hallo", mField.mText.toString());
+    }
+
+    @Test
+    public void translateBarFollowsItsOwnText() throws Exception {
+        start("");
+        mIme.onCodeInput(Constants.CODE_TRANSLATE, Constants.NOT_A_COORDINATE,
+                Constants.NOT_A_COORDINATE, false);
+        ShadowLooper.idleMainLooper();
+        final com.android.inputmethod.latin.translateboard.TranslateBoardBar bar =
+                mInputView.findViewById(R.id.tb_toolbar);
+        org.junit.Assert.assertTrue(bar.isCapturingInput());
+        for (final char c : "hallo. dag".toCharArray()) press(c);
+        assertEquals("Hallo. Dag", bar.getTypedText().toString());
+        // The editor was not touched.
+        assertEquals("", mField.mText.toString());
     }
 }
