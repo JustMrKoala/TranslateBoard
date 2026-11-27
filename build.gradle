@@ -15,9 +15,12 @@ android {
         // Different application id so it installs next to the GrapheneOS system keyboard.
         applicationId 'app.translateboard.keyboard'
         minSdk 26
-        targetSdk 36
-        versionCode 6
-        versionName '1.0.5'
+        // Same as GrapheneOS LatinIME (java/AndroidManifest.xml upstream). Targeting 35+ forces
+        // edge-to-edge: the keyboard would draw under the navigation bar (hide / switch keyboard
+        // buttons) instead of above it, unlike the stock keyboard.
+        targetSdk 30
+        versionCode 7
+        versionName '1.0.6'
 
         externalNativeBuild {
             cmake {
@@ -38,6 +41,10 @@ android {
             keyAlias envOrProp('TB_KEY_ALIAS') ?: 'translateboard'
             keyPassword envOrProp('TB_KEY_PASSWORD') ?: 'translateboard'
         }
+    }
+
+    lint {
+        disable 'ExpiredTargetSdkVersion', 'OldTargetApi'
     }
 
     buildTypes {
