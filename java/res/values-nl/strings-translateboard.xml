@@ -56,4 +56,7 @@
     <string name="tb_settings_cache_clear">Bewaarde vertalingen wissen</string>
     <string name="tb_settings_cache_count">%d zinnen bewaard</string>
     <string name="tb_settings_cache_cleared">Bewaarde vertalingen gewist</string>
+<string name="tb_rate_limited">De vertaaldienst blokkeert tijdelijk (te veel verzoeken). Probeer het over %1$s opnieuw, of kies een andere vertaaldienst in de instellingen.</string>
+    <string name="tb_seconds">%d s</string>
+    <string name="tb_minutes">%d min</string>
 </resources>

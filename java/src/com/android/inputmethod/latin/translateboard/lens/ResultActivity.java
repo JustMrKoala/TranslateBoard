@@ -225,6 +225,8 @@ public final class ResultActivity extends Activity implements ScreenshotView.Lis
                             onTranslationFailed(firstError);
                         } else {
                             onTranslated();
+                            // Some texts failed (e.g. rate limited halfway): say why.
+                            if (firstError != null) onTranslationFailed(firstError);
                         }
                     }
                 });

@@ -74,45 +74,121 @@ public final class Translator {
         void onDone(String firstError);
     }
 
-    /** Parallel requests for {@link #translateEach}. */
-    private static final ExecutorService sEachPool = Executors.newFixedThreadPool(4);
+    /** Parallel requests for {@link #translateEach} (kept low to avoid rate limits). */
+    private static final ExecutorService sEachPool = Executors.newFixedThreadPool(2);
+    /** Separates texts of one language in a single request (kept by the sentence splitter). */
+    static final String GROUP_SEPARATOR = "\n\n";
 
     /**
-     * Translates several independent texts (e.g. chat messages on a screenshot), each with its
-     * own language detection: one request with a mix of languages would be detected as a single
-     * language, leaving the others untranslated. Runs in parallel and uses the cache.
+     * Translates several independent texts (e.g. chat messages on a screenshot). A screen often
+     * mixes languages, and one request with mixed languages is detected as a single language,
+     * leaving the others untranslated. So the language of each text is detected on the device
+     * first: texts in the same language share one request, texts already in the target language
+     * are not sent at all, and texts the device can't classify get a request of their own.
      */
     public void translateEach(final List<String> texts, final String source,
             final String target, final EachCallback callback) {
         final String provider = TranslateBoardSettings.provider(mContext);
-        final java.util.concurrent.atomic.AtomicInteger left =
-                new java.util.concurrent.atomic.AtomicInteger(texts.size());
-        final String[] firstError = new String[1];
         if (texts.isEmpty()) {
             mMainHandler.post(() -> callback.onDone(null));
             return;
         }
-        for (int i = 0; i < texts.size(); i++) {
-            final int index = i;
-            final String text = texts.get(i);
-            final String input = text.length() > MAX_CHARS ? text.substring(0, MAX_CHARS) : text;
-            sEachPool.execute(() -> {
-                try {
-                    final String[] r = translateCached(input, source, target, provider);
-                    mMainHandler.post(() -> callback.onItem(index, r[0], r[1]));
-                } catch (Exception e) {
-                    synchronized (firstError) {
-                        if (firstError[0] == null) {
-                            firstError[0] = e.getMessage() != null ? e.getMessage()
-                                    : e.getClass().getSimpleName();
-                        }
-                    }
+        sEachPool.execute(() -> {
+            final java.util.LinkedHashMap<String, List<Integer>> groups =
+                    new java.util.LinkedHashMap<>();
+            final List<Integer> unknown = new ArrayList<>();
+            int kept = 0;
+            for (int i = 0; i < texts.size(); i++) {
+                final String lang = TranslateBoardSettings.AUTO.equals(source)
+                        ? LanguageDetector.detect(mContext, texts.get(i)) : source;
+                if (lang == null) {
+                    unknown.add(i);
+                } else if (lang.equals(target)) {
+                    // Already in the target language: nothing to translate.
+                    final int index = i;
+                    mMainHandler.post(() -> callback.onItem(index, texts.get(index), target));
+                    kept++;
+                } else {
+                    groups.computeIfAbsent(lang, k -> new ArrayList<>()).add(i);
                 }
+            }
+            final List<Runnable> jobs = new ArrayList<>();
+            final java.util.concurrent.atomic.AtomicInteger left =
+                    new java.util.concurrent.atomic.AtomicInteger();
+            final String[] firstError = new String[1];
+            final Runnable[] finish = new Runnable[1];
+            finish[0] = () -> {
                 if (left.decrementAndGet() == 0) {
                     mMainHandler.post(() -> callback.onDone(firstError[0]));
                 }
-            });
+            };
+            for (final java.util.Map.Entry<String, List<Integer>> g : groups.entrySet()) {
+                jobs.add(() -> {
+                    try {
+                        translateGroup(texts, g.getValue(), g.getKey(), target, provider,
+                                callback);
+                    } catch (Exception e) {
+                        noteError(firstError, e);
+                    }
+                    finish[0].run();
+                });
+            }
+            for (final int i : unknown) {
+                jobs.add(() -> {
+                    try {
+                        final String[] r = translateCached(clip(texts.get(i)), source, target,
+                                provider);
+                        mMainHandler.post(() -> callback.onItem(i, r[0], r[1]));
+                    } catch (Exception e) {
+                        noteError(firstError, e);
+                    }
+                    finish[0].run();
+                });
+            }
+            if (jobs.isEmpty()) {
+                mMainHandler.post(() -> callback.onDone(null));
+                return;
+            }
+            left.set(jobs.size());
+            for (final Runnable job : jobs) sEachPool.execute(job);
+        });
+    }
+
+    /** One request for several texts of the same (detected) language. */
+    private void translateGroup(final List<String> texts, final List<Integer> indexes,
+            final String lang, final String target, final String provider,
+            final EachCallback callback) throws Exception {
+        if (indexes.size() > 1) {
+            final StringBuilder joined = new StringBuilder();
+            for (final int i : indexes) {
+                if (joined.length() > 0) joined.append(GROUP_SEPARATOR);
+                joined.append(texts.get(i).trim());
+            }
+            final String[] r = translateCached(clip(joined.toString()), lang, target, provider);
+            final String[] parts = r[0].split(GROUP_SEPARATOR, -1);
+            if (parts.length == indexes.size()) {
+                for (int k = 0; k < parts.length; k++) {
+                    final int index = indexes.get(k);
+                    final String t = parts[k].trim();
+                    mMainHandler.post(() -> callback.onItem(index, t, lang));
+                }
+                return;
+            }
         }
+        for (final int i : indexes) {
+            final String[] r = translateCached(clip(texts.get(i)), lang, target, provider);
+            mMainHandler.post(() -> callback.onItem(i, r[0], lang));
+        }
+    }
+
+    private void noteError(final String[] firstError, final Exception e) {
+        synchronized (firstError) {
+            if (firstError[0] == null) firstError[0] = errorMessage(e);
+        }
+    }
+
+    private static String clip(final String text) {
+        return text.length() > MAX_CHARS ? text.substring(0, MAX_CHARS) : text;
     }
 
     public void translate(final String text, final String source, final String target,
@@ -124,11 +200,24 @@ public final class Translator {
                 final String[] result = translateCached(input, source, target, provider);
                 mMainHandler.post(() -> callback.onResult(result[0], result[1]));
             } catch (Exception e) {
-                final String msg = e.getMessage() != null ? e.getMessage()
-                        : e.getClass().getSimpleName();
+                final String msg = errorMessage(e);
                 mMainHandler.post(() -> callback.onError(msg));
             }
         });
+    }
+
+    /** A message for the user; for rate limiting it says how long to wait. */
+    String errorMessage(final Exception e) {
+        if (e instanceof RateLimitedException) {
+            final long s = Math.max(1, (((RateLimitedException) e).waitMs + 999) / 1000);
+            final String wait = s < 60 ? mContext.getString(
+                    com.android.inputmethod.latin.R.string.tb_seconds, s)
+                    : mContext.getString(com.android.inputmethod.latin.R.string.tb_minutes,
+                            (s + 59) / 60);
+            return mContext.getString(com.android.inputmethod.latin.R.string.tb_rate_limited,
+                    wait);
+        }
+        return e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
     }
 
     /**
@@ -207,7 +296,53 @@ public final class Translator {
     }
 
     /** One request to the selected translation service. */
+    // --- Rate limiting: after an HTTP 429, send nothing to that service for a while. ---
+    static final long FIRST_COOLDOWN_MS = 60_000;
+    static final long MAX_COOLDOWN_MS = 30 * 60_000;
+    private static final java.util.Map<String, Long> sCooldownUntil = new java.util.HashMap<>();
+    private static final java.util.Map<String, Integer> sStrikes = new java.util.HashMap<>();
+    /** Test hook: the clock. */
+    static java.util.function.LongSupplier sClock = System::currentTimeMillis;
+
+    /** Milliseconds until {@code provider} may be asked again (0 if now). */
+    static synchronized long cooldownLeft(final String provider) {
+        final Long until = sCooldownUntil.get(provider);
+        return until == null ? 0 : Math.max(0, until - sClock.getAsLong());
+    }
+
+    private static synchronized long onRateLimited(final String provider, final long hintMs) {
+        final int strikes = sStrikes.getOrDefault(provider, 0);
+        final long wait = hintMs > 0 ? Math.min(hintMs, MAX_COOLDOWN_MS)
+                : Math.min(FIRST_COOLDOWN_MS << Math.min(strikes, 10), MAX_COOLDOWN_MS);
+        sStrikes.put(provider, strikes + 1);
+        sCooldownUntil.put(provider, sClock.getAsLong() + wait);
+        return wait;
+    }
+
+    private static synchronized void onSuccess(final String provider) {
+        sStrikes.remove(provider);
+        sCooldownUntil.remove(provider);
+    }
+
+    static synchronized void resetRateLimitsForTest() {
+        sStrikes.clear();
+        sCooldownUntil.clear();
+    }
+
     private String[] backend(final String text, final String source, final String target,
+            final String provider) throws Exception {
+        final long left = cooldownLeft(provider);
+        if (left > 0) throw new RateLimitedException(left);
+        try {
+            final String[] r = backendRequest(text, source, target, provider);
+            onSuccess(provider);
+            return r;
+        } catch (RateLimitedException e) {
+            throw new RateLimitedException(onRateLimited(provider, e.waitMs));
+        }
+    }
+
+    private String[] backendRequest(final String text, final String source, final String target,
             final String provider) throws Exception {
         final Backend testBackend = sTestBackend;
         if (testBackend != null) return testBackend.translate(text, source, target);
@@ -329,6 +464,18 @@ public final class Translator {
         return r;
     }
 
+    /** Retry-After header (seconds or an HTTP date), or -1. */
+    static long retryAfterMs(final HttpURLConnection conn) {
+        final String v = conn.getHeaderField("Retry-After");
+        if (v == null) return -1;
+        try {
+            return Long.parseLong(v.trim()) * 1000L;
+        } catch (NumberFormatException e) {
+            final long date = conn.getHeaderFieldDate("Retry-After", -1);
+            return date > 0 ? Math.max(0, date - System.currentTimeMillis()) : -1;
+        }
+    }
+
     private static String http(final String method, final String url, final String contentType,
             final String body, final String authorization) throws IOException {
         final HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
@@ -352,10 +499,7 @@ public final class Translator {
             final String response = is == null ? "" : readAll(is);
             if (code >= 400) {
                 String msg = "HTTP " + code;
-                if (code == 429) {
-                    throw new IOException(msg + " (rate limited, try again later or choose "
-                            + "another translation service in the settings)");
-                }
+                if (code == 429) throw new RateLimitedException(retryAfterMs(conn));
                 try {
                     final JSONObject err = new JSONObject(response);
                     msg += ": " + err.optString("error", err.optString("message", ""));

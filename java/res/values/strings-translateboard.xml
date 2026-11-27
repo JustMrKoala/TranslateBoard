@@ -59,4 +59,7 @@
     <string name="tb_settings_cache_clear">Clear saved translations</string>
     <string name="tb_settings_cache_count">%d sentences saved</string>
     <string name="tb_settings_cache_cleared">Saved translations cleared</string>
+<string name="tb_rate_limited">The translation service is temporarily blocking (too many requests). Try again in %1$s, or choose another translation service in the settings.</string>
+    <string name="tb_seconds">%d s</string>
+    <string name="tb_minutes">%d min</string>
 </resources>

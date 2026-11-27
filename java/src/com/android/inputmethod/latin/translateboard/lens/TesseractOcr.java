@@ -96,24 +96,22 @@ public final class TesseractOcr implements OcrEngine {
         try {
             api.setImage(prepare(image));
             api.getUTF8Text();
-            final List<TextBlock> out = new ArrayList<>();
+            // Word by word: emoji and symbols read as text are left out (see OcrWords).
+            final List<OcrWords.Word> words = new ArrayList<>();
             final ResultIterator it = api.getResultIterator();
-            if (it == null) return out;
-            final int level = TessBaseAPI.PageIteratorLevel.RIL_PARA;
+            if (it == null) return new ArrayList<>();
+            final int word = TessBaseAPI.PageIteratorLevel.RIL_WORD;
             it.begin();
             do {
-                final String text = it.getUTF8Text(level);
-                final Rect r = it.getBoundingRect(level);
-                final float conf = it.confidence(level);
-                if (text != null && r != null && conf >= 40f) {
-                    final String t = TextCleanup.clean(text);
-                    if (!t.isEmpty()) {
-                        out.add(new TextBlock(r, t, r.height() / TextCleanup.lineCount(text),
-                                conf));
-                    }
-                }
-            } while (it.next(level));
+                final String text = it.getUTF8Text(word);
+                final Rect r = it.getBoundingRect(word);
+                if (text == null || r == null) continue;
+                words.add(new OcrWords.Word(text, it.confidence(word), r,
+                        it.isAtBeginningOf(TessBaseAPI.PageIteratorLevel.RIL_PARA),
+                        it.isAtBeginningOf(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)));
+            } while (it.next(word));
             it.delete();
+            final List<TextBlock> out = OcrWords.assemble(words);
             return BlockMerger.finish(out);
         } finally {
             mRunning = false;
