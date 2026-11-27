@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_label">Scherm vertalen</string>
+    <string name="share_label">Tekst in afbeelding vertalen</string>
+    <string name="capture_channel">Schermopname</string>
+    <string name="capture_notification">Scherm lezen…</string>
+    <string name="capture_failed">Kon het scherm niet vastleggen</string>
+    <string name="recognizing">Tekst herkennen…</string>
+    <string name="no_text_found">Geen tekst gevonden</string>
+    <string name="hint_tap">Tik op de tekst die je wilt vertalen</string>
+    <string name="action_translate">Vertalen</string>
+    <string name="action_translate_all">Alles vertalen</string>
+    <string name="action_copy">Kopiëren</string>
+    <string name="action_close">Sluiten</string>
+    <string name="copied">Gekopieerd</string>
+    <string name="keyboard_missing">Installeer het TranslateBoard-toetsenbord om te vertalen. De tekst is gekopieerd.</string>
+    <string name="main_intro">Vertaal tekst die op je scherm staat, zoals berichten in WhatsApp of tekst in afbeeldingen. De tekstherkenning gebeurt op je telefoon; alleen de tekst die jij kiest om te vertalen gaat naar de vertaaldienst van het TranslateBoard-toetsenbord.</string>
+    <string name="main_howto_title">Zo werkt het</string>
+    <string name="main_howto">1. Voeg de tegel „Scherm vertalen” toe: trek de snelle instellingen twee keer omlaag, tik op het potlood en sleep de tegel erbij.\n2. Open de app met de tekst, tik op de tegel en kies „Volledig scherm”.\n3. Tik op de tekst die je wilt vertalen.\n\nJe kunt ook een screenshot of afbeelding delen met „Tekst in afbeelding vertalen”.</string>
+    <string name="main_add_tile">Tegel toevoegen</string>
+    <string name="main_pick_image">Afbeelding openen</string>
+    <string name="main_languages_title">Talen herkennen</string>
+    <string name="main_languages_hint">Kies de talen van de tekst die je wilt lezen. Meer talen maakt het herkennen trager.</string>
+    <string name="main_keyboard_missing">Het TranslateBoard-toetsenbord is niet geïnstalleerd. Lens heeft het nodig om te vertalen.</string>
+</resources>

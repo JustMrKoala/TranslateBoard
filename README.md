@@ -50,6 +50,28 @@ vertaalknop verborgen. Zolang je niet zoekt of vertaalt is het toetsenbord preci
 als het gewone GrapheneOS-toetsenbord. Emoji zoeken werkt volledig offline. Wil je helemaal geen netwerk: trek op
 GrapheneOS de *Netwerk*-toestemming van de app in (emoji zoeken blijft werken).
 
+## TranslateBoard Lens (tekst op je scherm vertalen)
+
+Aparte app (`lens/`) die tekst op je scherm leest met OCR, bijvoorbeeld berichten in WhatsApp
+of tekst in een afbeelding, en die via het vertaalvenster van TranslateBoard vertaalt.
+
+1. Installeer `TranslateBoard-Lens-*.apk` naast het toetsenbord.
+2. Voeg de snelle-instellingentegel **Scherm vertalen** toe (knop in de app, of via het potlood
+   in de snelle instellingen).
+3. Tik op de tegel in de app met de tekst en kies *Volledig scherm*. Lens maakt één
+   schermafbeelding, herkent de tekst en markeert de stukken tekst.
+4. Tik op het bericht (of meerdere) en daarna op **Vertalen**. Zonder selectie vertaalt
+   **Alles vertalen** de hele pagina.
+
+Je kunt ook een screenshot of foto delen met **Tekst in afbeelding vertalen**, of in de app op
+*Afbeelding openen* tikken.
+
+Privacy: Lens heeft **geen internettoestemming**. De tekstherkenning (Tesseract, open source)
+gebeurt op je telefoon en de schermafbeelding wordt niet opgeslagen. Alleen de tekst die jij
+kiest gaat naar de vertaaldienst van het toetsenbord. In de app kies je welke talen herkend
+worden (o.a. Nederlands, Engels, Duits, Frans, Spaans, Italiaans, Portugees, Pools, Turks,
+Russisch, Oekraïens, Grieks, Arabisch, Chinees, Japans, Koreaans); meer talen is trager.
+
 ## Bouwen
 
 Vereist JDK 17+, Android SDK (platform 36, build-tools 36.1.0, NDK 28.2.13676358, CMake 3.22.1)
@@ -67,6 +89,10 @@ en `TB_KEY_PASSWORD` (let op: een APK met een andere sleutel kan niet over een b
 installatie heen worden geüpdatet).
 
 GitHub Actions (`.github/workflows/build.yml`) bouwt bij elke push een APK als artifact.
+
+De Lens-app: `gradle :lens:assembleRelease`. De Tesseract-taalmodellen (~45 MB) worden bij de
+eerste build gedownload van `raw.githubusercontent.com/tesseract-ocr/tessdata_fast`; de
+OCR-bibliotheek komt van JitPack.
 
 ### Tests
 

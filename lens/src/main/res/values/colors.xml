@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="launcher_bg">#26A69A</color>
+    <color name="box_stroke">#FF26A69A</color>
+    <color name="box_fill">#3326A69A</color>
+    <color name="box_selected_fill">#8026A69A</color>
+    <color name="bar_bg">#E6202124</color>
+</resources>

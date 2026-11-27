@@ -10,6 +10,12 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Tesseract4Android (OCR for the Lens app) is only published on JitPack.
+        maven {
+            url 'https://jitpack.io'
+            content { includeGroupByRegex 'com\\.github\\.adaptech-cz.*' }
+        }
     }
 }
 rootProject.name = 'TranslateBoard'
+include ':lens'

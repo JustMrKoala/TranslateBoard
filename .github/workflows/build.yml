@@ -30,3 +30,7 @@ jobs:
         with:
           name: TranslateBoard-apk
           path: build/outputs/apk/release/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TranslateBoard-Lens-apk
+          path: lens/build/outputs/apk/release/*.apk
