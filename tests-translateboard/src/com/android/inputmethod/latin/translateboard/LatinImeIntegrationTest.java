@@ -84,6 +84,33 @@ public class LatinImeIntegrationTest {
         strip.setTranslateAvailable(true);
         assertEquals(0, ((android.view.ViewGroup.MarginLayoutParams) translateKey
                 .getLayoutParams()).rightMargin);
+        // Long-press: screen translation (OCR) starts at once.
+        translateKey.performLongClick();
+        android.content.Intent started = org.robolectric.Shadows.shadowOf(
+                org.robolectric.RuntimeEnvironment.getApplication()).getNextStartedActivity();
+        assertNotNull(started);
+        assertEquals(com.android.inputmethod.latin.translateboard.lens.CaptureActivity.class
+                .getName(), started.getComponent().getClassName());
+
+        translateKey.performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals(TranslateBoardBar.MODE_TRANSLATE, bar.getMode());
+        // The translate bar offers "Translate screen".
+        final android.view.ViewGroup results = inputView.findViewById(R.id.tb_results_container);
+        View screenChip = null;
+        for (int i = 0; i < results.getChildCount(); i++) {
+            final View c = results.getChildAt(i);
+            if (c instanceof TextView && ime.getString(R.string.lens_translate_screen)
+                    .contentEquals(((TextView) c).getText())) screenChip = c;
+        }
+        assertNotNull(screenChip);
+        screenChip.performClick();
+        started = org.robolectric.Shadows.shadowOf(
+                org.robolectric.RuntimeEnvironment.getApplication()).getNextStartedActivity();
+        assertNotNull(started);
+        assertEquals(com.android.inputmethod.latin.translateboard.lens.CaptureActivity.class
+                .getName(), started.getComponent().getClassName());
+        assertEquals(TranslateBoardBar.MODE_NONE, bar.getMode());
         translateKey.performClick();
         ShadowLooper.idleMainLooper();
         assertEquals(TranslateBoardBar.MODE_TRANSLATE, bar.getMode());

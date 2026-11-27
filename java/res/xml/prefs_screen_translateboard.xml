@@ -27,6 +27,11 @@
             android:title="@string/tb_settings_own_lang"
             android:summary="%s"
             android:persistent="true" />
+        <MultiSelectListPreference
+            android:key="tb_ocr_languages"
+            android:title="@string/lens_settings_languages"
+            android:summary="@string/lens_settings_languages_summary"
+            android:persistent="true" />
         <EditTextPreference
             android:key="tb_lingva_url"
             android:title="@string/tb_settings_lingva_url"

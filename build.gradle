@@ -6,6 +6,29 @@ plugins {
 
 def envOrProp = { String name -> System.getenv(name) ?: (project.findProperty(name) ?: null) }
 
+// Screen translation: Tesseract "fast" OCR models, downloaded at build time (about 45 MB,
+// kept out of git). Keep in sync with LensSettings.LANGUAGES.
+def tessLanguages = ['eng', 'nld', 'deu', 'fra', 'spa', 'ita', 'por', 'pol', 'tur', 'rus', 'ukr',
+                     'ell', 'ara', 'chi_sim', 'jpn', 'kor']
+def tessAssets = layout.buildDirectory.dir('generated/tessdata-assets')
+
+def downloadTessdata = tasks.register('downloadTessdata') {
+    def outDir = tessAssets.get().dir('tessdata').asFile
+    outputs.dir outDir
+    inputs.property 'languages', tessLanguages
+    doLast {
+        outDir.mkdirs()
+        tessLanguages.each { lang ->
+            def f = new File(outDir, "${lang}.traineddata")
+            if (f.length() > 0) return
+            def url = "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/${lang}.traineddata"
+            def tmp = new File(outDir, "${lang}.part")
+            new URL(url).withInputStream { i -> tmp.withOutputStream { it << i } }
+            tmp.renameTo(f)
+        }
+    }
+}
+
 android {
     namespace 'com.android.inputmethod.latin'
     compileSdk 36
@@ -19,8 +42,8 @@ android {
         // edge-to-edge: the keyboard would draw under the navigation bar (hide / switch keyboard
         // buttons) instead of above it, unlike the stock keyboard.
         targetSdk 30
-        versionCode 10
-        versionName '1.0.9'
+        versionCode 11
+        versionName '1.1.0'
 
         externalNativeBuild {
             cmake {
@@ -68,7 +91,7 @@ android {
             manifest.srcFile 'java/AndroidManifest.xml'
             java.srcDirs = ['common/src', 'java/src']
             res.srcDirs = ['java/res']
-            assets.srcDirs = ['java/assets']
+            assets.srcDirs = ['java/assets', tessAssets]
         }
         test {
             java.srcDirs = ['tests-translateboard/src']
@@ -106,6 +129,8 @@ android {
                 // LatinIME integration test (see tests-translateboard/README.md).
                 systemProperty 'tb.hostlib', System.getProperty('tb.hostlib', '')
                 systemProperty 'tb.screenshots', System.getProperty('tb.screenshots', '')
+                systemProperty 'lens.sample', System.getProperty('lens.sample', '')
+                systemProperty 'lens.screenshots', System.getProperty('tb.screenshots', '')
                 if (System.getProperty('tb.hostlib')) {
                     jvmArgs "-Djava.library.path=${System.getProperty('tb.hostlib')}"
                 }
@@ -114,7 +139,11 @@ android {
     }
 }
 
+tasks.named('preBuild') { dependsOn downloadTessdata }
+
 dependencies {
+    // On-device OCR for screen translation.
+    implementation 'com.github.adaptech-cz.Tesseract4Android:tesseract4android-openmp:4.8.0'
     implementation 'androidx.legacy:legacy-support-v4:1.0.0'
     implementation 'androidx.viewpager:viewpager:1.1.0'
     implementation 'com.google.code.findbugs:jsr305:3.0.2'

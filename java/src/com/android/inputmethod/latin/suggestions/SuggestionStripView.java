@@ -112,6 +112,15 @@ public final class SuggestionStripView extends RelativeLayout implements
         mVoiceKey = (ImageButton)findViewById(R.id.suggestions_strip_voice_key);
         mTranslateKey = (ImageButton)findViewById(R.id.suggestions_strip_translate_key);
         mTranslateKey.setOnClickListener(this);
+        // Long-press: translate the screen (OCR).
+        mTranslateKey.setOnLongClickListener(v -> {
+            AudioAndHapticFeedbackManager.getInstance().performHapticAndAudioFeedback(
+                    Constants.CODE_UNSPECIFIED, this);
+            mListener.onCodeInput(Constants.CODE_TRANSLATE_SCREEN,
+                    Constants.SUGGESTION_STRIP_COORDINATE, Constants.SUGGESTION_STRIP_COORDINATE,
+                    false /* isKeyRepeat */);
+            return true;
+        });
         mImportantNoticeStrip = findViewById(R.id.important_notice_strip);
 
         for (int pos = 0; pos < SuggestedWords.MAX_SUGGESTIONS; pos++) {

@@ -46,6 +46,23 @@ public final class TranslateBoardSettingsFragment extends SubScreenFragment {
         own.setEntries(names);
         own.setEntryValues(codes);
         own.setValue(TranslateBoardSettings.ownLanguage(getActivity()));
+
+        final android.preference.MultiSelectListPreference ocr =
+                (android.preference.MultiSelectListPreference) findPreference(
+                        com.android.inputmethod.latin.translateboard.lens.LensSettings
+                                .PREF_OCR_LANGUAGES);
+        final String[] ocrCodes =
+                com.android.inputmethod.latin.translateboard.lens.LensSettings.LANGUAGES;
+        final String[] ocrNames = new String[ocrCodes.length];
+        for (int i = 0; i < ocrCodes.length; i++) {
+            ocrNames[i] = com.android.inputmethod.latin.translateboard.lens.LensSettings
+                    .displayName(ocrCodes[i]);
+        }
+        ocr.setEntries(ocrNames);
+        ocr.setEntryValues(ocrCodes);
+        ocr.setValues(new java.util.HashSet<>(
+                com.android.inputmethod.latin.translateboard.lens.LensSettings
+                        .languages(getActivity())));
         refresh();
     }
 

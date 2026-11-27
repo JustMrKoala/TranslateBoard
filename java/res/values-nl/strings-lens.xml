@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="lens_tile_label">Scherm vertalen</string>
+    <string name="lens_tile_subtitle">Tik om te vertalen</string>
+    <string name="lens_share_label">Tekst in afbeelding vertalen</string>
+    <string name="lens_translate_screen">Scherm vertalen</string>
+    <string name="lens_capture_channel">Schermopname</string>
+    <string name="lens_capture_notification">Scherm lezen…</string>
+    <string name="lens_capture_failed">Kon het scherm niet vastleggen</string>
+    <string name="lens_recognizing">Tekst herkennen…</string>
+    <string name="lens_no_text_found">Geen tekst gevonden</string>
+    <string name="lens_hint_tap">Tik op de tekst die je wilt vertalen</string>
+    <string name="lens_action_translate">Vertalen</string>
+    <string name="lens_action_translate_all">Alles vertalen</string>
+    <string name="lens_action_copy">Kopiëren</string>
+    <string name="lens_action_close">Sluiten</string>
+    <string name="lens_copied">Gekopieerd</string>
+    <string name="lens_settings_languages">Scherm vertalen: talen herkennen</string>
+    <string name="lens_settings_languages_summary">Tekstherkenning gebeurt op je telefoon. Meer talen maakt het trager.</string>
+</resources>

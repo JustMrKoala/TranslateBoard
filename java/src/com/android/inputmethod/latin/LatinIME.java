@@ -211,6 +211,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             onCodeInput(Constants.CODE_EMOJI, Constants.NOT_A_COORDINATE,
                     Constants.NOT_A_COORDINATE, false /* isKeyRepeat */);
         }
+
+        @Override
+        public void tbTranslateScreen() {
+            translateScreen();
+        }
     };
 
     private RichInputMethodManager mRichImm;
@@ -1503,6 +1508,21 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
     }
 
+    /**
+     * TranslateBoard: hides the keyboard (so the messages are visible) and captures the screen
+     * once for translation; the user confirms the screen capture each time.
+     */
+    void translateScreen() {
+        if (mTranslateBoardBar != null) mTranslateBoardBar.exitMode();
+        requestHideSelf(0);
+        try {
+            startActivity(com.android.inputmethod.latin.translateboard.lens.CaptureActivity
+                    .intent(this));
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Cannot start screen translation", e);
+        }
+    }
+
     int getCurrentAutoCapsState() {
         if (!mTranslateBoardBypass && mTranslateBoardBar != null
                 && mTranslateBoardBar.isCapturingInput()) {
@@ -1609,6 +1629,11 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     @Override
     public void onCodeInput(final int codePoint, final int x, final int y,
             final boolean isKeyRepeat) {
+        if (codePoint == Constants.CODE_TRANSLATE_SCREEN) {
+            // TranslateBoard: long-press on the translate key.
+            translateScreen();
+            return;
+        }
         if (codePoint == Constants.CODE_TRANSLATE) {
             // TranslateBoard: translate key in the suggestion strip.
             if (mTranslateBoardBar != null) {

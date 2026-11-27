@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TranslateBoard: screen translation (OCR). -->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="lens_tile_label">Translate screen</string>
+    <string name="lens_tile_subtitle">Tap to translate</string>
+    <string name="lens_share_label">Translate text in image</string>
+    <string name="lens_translate_screen">Translate screen</string>
+    <string name="lens_capture_channel">Screen capture</string>
+    <string name="lens_capture_notification">Reading the screen…</string>
+    <string name="lens_capture_failed">Could not capture the screen</string>
+    <string name="lens_recognizing">Recognizing text…</string>
+    <string name="lens_no_text_found">No text found</string>
+    <string name="lens_hint_tap">Tap the text you want to translate</string>
+    <string name="lens_action_translate">Translate</string>
+    <string name="lens_action_translate_all">Translate all</string>
+    <string name="lens_action_copy">Copy</string>
+    <string name="lens_action_close">Close</string>
+    <string name="lens_copied">Copied</string>
+    <string name="lens_settings_languages">Screen translation: languages to recognize</string>
+    <string name="lens_settings_languages_summary">Text recognition runs on your phone. More languages make it slower.</string>
+</resources>

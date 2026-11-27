@@ -69,6 +69,8 @@ public final class TranslateBoardBar extends LinearLayout implements View.OnClic
         void tbPerformKeyFeedback(View view);
         /** Switch back to the emoji palette (closing emoji search). */
         void tbShowEmojiPalette();
+        /** Screen translation: hide the keyboard and capture the screen once. */
+        default void tbTranslateScreen() {}
     }
 
     public static final int MODE_NONE = 0;
@@ -661,6 +663,10 @@ public final class TranslateBoardBar extends LinearLayout implements View.OnClic
                 addChip(getContext().getString(R.string.tb_translate_clipboard),
                         v -> translateClipboard());
             }
+            addChip(getContext().getString(R.string.lens_translate_screen), v -> {
+                exitMode();
+                mHost.tbTranslateScreen();
+            });
             return;
         }
         if (mError != null) return;

@@ -50,34 +50,27 @@ vertaalknop verborgen. Zolang je niet zoekt of vertaalt is het toetsenbord preci
 als het gewone GrapheneOS-toetsenbord. Emoji zoeken werkt volledig offline. Wil je helemaal geen netwerk: trek op
 GrapheneOS de *Netwerk*-toestemming van de app in (emoji zoeken blijft werken).
 
-## TranslateBoard Lens (tekst op je scherm vertalen)
+## Scherm vertalen (OCR)
 
-Aparte app (`lens/`) die tekst op je scherm leest met OCR, bijvoorbeeld berichten in WhatsApp
-of tekst in een afbeelding, en die via het vertaalvenster van TranslateBoard vertaalt.
+Voor tekst die je niet kunt selecteren, zoals berichten in WhatsApp of tekst in een afbeelding:
 
-1. Installeer `TranslateBoard-Lens-*.apk` naast het toetsenbord.
-2. Voeg de snelle-instellingentegel **Scherm vertalen** toe (knop in de app, of via het potlood
-   in de snelle instellingen).
-3. Tik op de tegel in de app met de tekst en kies *Volledig scherm*. Lens maakt één
-   schermafbeelding, herkent de tekst en markeert de stukken tekst.
-4. Tik op het bericht (of meerdere) en daarna op **Vertalen**. Zonder selectie vertaalt
-   **Alles vertalen** de hele pagina.
+1. Tik op het vertaalicoon in de suggestiebalk en dan op **Scherm vertalen**, of houd het
+   vertaalicoon ingedrukt.
+2. Het toetsenbord verdwijnt en Android vraagt om toestemming voor één schermopname; kies
+   *Volledig scherm*.
+3. De tekst op het scherm wordt herkend en gemarkeerd. Tik op het bericht (of meerdere) en
+   daarna op **Vertalen**; zonder selectie vertaalt **Alles vertalen** de hele pagina.
 
-**Zwevende knop:** tik in de Lens-app op *Zwevende knop starten*. Geef de toestemming
-*Weergeven boven andere apps* en één keer toestemming voor schermopname. Daarna staat er een
-ronde knop bovenop al je apps (versleepbaar); één tik vertaalt het scherm, zonder opnieuw
-toestemming te vragen. Zolang de knop aan staat, toont Android het schermdelen-icoon in de
-statusbalk. Stoppen kan in de app of via de melding. Als de knop aan staat, gebruikt ook de
-tegel deze sessie.
+Er is ook een snelle-instellingentegel **Scherm vertalen**, en je kunt een screenshot of foto
+delen met **Tekst in afbeelding vertalen**.
 
-Je kunt ook een screenshot of foto delen met **Tekst in afbeelding vertalen**, of in de app op
-*Afbeelding openen* tikken.
+De tekstherkenning (Tesseract, open source) gebeurt op je telefoon en de schermafbeelding
+wordt niet bewaard; alleen de tekst die jij kiest gaat naar de vertaaldienst. Welke talen
+herkend worden kies je in de instellingen (*Scherm vertalen: talen herkennen*): o.a.
+Nederlands, Engels, Duits, Frans, Spaans, Italiaans, Portugees, Pools, Turks, Russisch,
+Oekraïens, Grieks, Arabisch, Chinees, Japans en Koreaans. Meer talen is trager.
 
-Privacy: Lens heeft **geen internettoestemming**. De tekstherkenning (Tesseract, open source)
-gebeurt op je telefoon en de schermafbeelding wordt niet opgeslagen. Alleen de tekst die jij
-kiest gaat naar de vertaaldienst van het toetsenbord. In de app kies je welke talen herkend
-worden (o.a. Nederlands, Engels, Duits, Frans, Spaans, Italiaans, Portugees, Pools, Turks,
-Russisch, Oekraïens, Grieks, Arabisch, Chinees, Japans, Koreaans); meer talen is trager.
+De laatste versie zonder schermvertaling (kleiner, 23 MB) staat in [`release/`](release/).
 
 ## Bouwen
 
@@ -97,9 +90,9 @@ installatie heen worden geüpdatet).
 
 GitHub Actions (`.github/workflows/build.yml`) bouwt bij elke push een APK als artifact.
 
-De Lens-app: `gradle :lens:assembleRelease`. De Tesseract-taalmodellen (~45 MB) worden bij de
-eerste build gedownload van `raw.githubusercontent.com/tesseract-ocr/tessdata_fast`; de
-OCR-bibliotheek komt van JitPack.
+De Tesseract-taalmodellen (~45 MB) voor schermvertaling worden bij de eerste build gedownload
+van `raw.githubusercontent.com/tesseract-ocr/tessdata_fast`; de OCR-bibliotheek
+(Tesseract4Android) komt van JitPack.
 
 ### Tests
 

@@ -254,6 +254,8 @@ public final class Constants {
     public static final int CODE_EMOJI_SEARCH = -16;
     // TranslateBoard: translate key in the suggestion strip.
     public static final int CODE_TRANSLATE = -17;
+    // TranslateBoard: long-press on the translate key (screen translation).
+    public static final int CODE_TRANSLATE_SCREEN = -18;
     // Code value representing the code is not specified.
     public static final int CODE_UNSPECIFIED = -15;
 

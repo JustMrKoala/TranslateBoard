@@ -19,6 +19,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- TranslateBoard: only used for the translate function. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- TranslateBoard: screen translation (one screenshot per use, with consent). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
     <uses-permission android:name="android.permission.DOWNLOAD_WITHOUT_NOTIFICATION"/>
     <uses-permission android:name="android.permission.GET_ACCOUNTS"/>
     <uses-permission android:name="android.permission.READ_CONTACTS"/>
@@ -107,6 +110,43 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+
+        <!-- TranslateBoard: screen translation. Invisible: asks for screen capture consent and
+             grabs one frame (not in the screenshot itself). -->
+        <activity android:name=".translateboard.lens.CaptureActivity"
+             android:theme="@style/TbLensInvisible"
+             android:excludeFromRecents="true"
+             android:taskAffinity="app.translateboard.keyboard.lens.capture"
+             android:launchMode="singleTask"
+             android:exported="false" />
+
+        <!-- The screenshot with the recognized text; also "Share → Translate text in image". -->
+        <activity android:name=".translateboard.lens.ResultActivity"
+             android:theme="@style/TbLensFullscreen"
+             android:label="@string/lens_share_label"
+             android:excludeFromRecents="true"
+             android:taskAffinity="app.translateboard.keyboard.lens.result"
+             android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="image/*"/>
+            </intent-filter>
+        </activity>
+
+        <service android:name=".translateboard.lens.LensService"
+             android:foregroundServiceType="mediaProjection"
+             android:exported="false" />
+
+        <service android:name=".translateboard.lens.LensTileService"
+             android:label="@string/lens_tile_label"
+             android:icon="@drawable/lens_ic_tile"
+             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+             android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
 
         <!-- TranslateBoard: translate selected, shared or copied text into your own language. -->
         <activity android:name=".translateboard.TranslatePopupActivity"
