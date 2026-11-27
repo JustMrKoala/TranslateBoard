@@ -40,7 +40,7 @@ public class ResultActivityTest {
         @Override
         public List<TextBlock> recognize(Bitmap image, List<String> languages) {
             return Arrays.asList(
-                    new TextBlock(new Rect(72, 348, 646, 490), "Hi! How are you doing?"),
+                    new TextBlock(new Rect(72, 348, 646, 490), "Hi, how are you doing?"),
                     new TextBlock(new Rect(419, 604, 1010, 642), "Super goed!"),
                     new TextBlock(new Rect(70, 756, 639, 890), "Shall we have lunch?"));
         }
@@ -49,9 +49,30 @@ public class ResultActivityTest {
         public void cancel() {}
     }
 
+    /** Requests sent to the (fake) translation service. */
+    final java.util.List<String> mRequests =
+            java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+
+    @org.junit.Before
+    public void setUp() {
+        com.android.inputmethod.latin.translateboard.TranslationCache.getInstance(
+                RuntimeEnvironment.getApplication()).clear();
+        com.android.inputmethod.latin.translateboard.Translator.sTestBackend =
+                (text, source, target) -> {
+                    mRequests.add(text);
+                    final StringBuilder sb = new StringBuilder();
+                    for (final String line : text.split("\n", -1)) {
+                        if (sb.length() > 0) sb.append("\n");
+                        sb.append(line.isEmpty() ? "" : "NL(" + line + ")");
+                    }
+                    return new String[] { sb.toString(), "en" };
+                };
+    }
+
     @After
     public void tearDown() {
         ResultActivity.sEngineOverride = null;
+        com.android.inputmethod.latin.translateboard.Translator.sTestBackend = null;
     }
 
     static File screenshot(String name) throws Exception {
@@ -77,10 +98,10 @@ public class ResultActivityTest {
                 ResultActivity.class, ResultActivity.forFile(
                         RuntimeEnvironment.getApplication(), png)).setup();
         final ResultActivity a = c.get();
-        for (int i = 0; i < 100; i++) {
+        for (int i = 0; i < 200; i++) {
             ShadowLooper.idleMainLooper();
             final ScreenshotView v = a.findViewById(R.id.lens_screenshot);
-            if (!v.getBlocks().isEmpty()) break;
+            if (!v.getBlocks().isEmpty() && v.hasTranslations()) break;
             Thread.sleep(20);
         }
         // The screenshot file is removed once loaded.
@@ -96,32 +117,71 @@ public class ResultActivityTest {
     }
 
     @Test
-    public void tapSelectsBubbleAndTranslatesIt() throws Exception {
+    public void translationsArePaintedOverTheText() throws Exception {
         final ResultActivity a = start();
         final ScreenshotView view = a.findViewById(R.id.lens_screenshot);
         assertEquals(3, view.getBlocks().size());
-        final Button translate = a.findViewById(R.id.lens_translate);
-        assertEquals(a.getString(R.string.lens_action_translate_all), translate.getText().toString());
-
-        final RectF r = view.viewBounds(view.getBlocks().get(2));
-        tap(view, r.centerX(), r.centerY());
-        assertEquals(1, view.selectedCount());
-        assertEquals(a.getString(R.string.lens_action_translate), translate.getText().toString());
-
-        translate.performClick();
-        final Intent started = Shadows.shadowOf(a).getNextStartedActivity();
-        assertNotNull(started);
-        assertEquals(
-                com.android.inputmethod.latin.translateboard.TranslatePopupActivity.class.getName(),
-                started.getComponent().getClassName());
-        assertEquals("Shall we have lunch?", started.getStringExtra(Intent.EXTRA_TEXT));
+        assertEquals("NL(Hi, how are you doing?)", view.translationAt(0));
+        assertEquals("NL(Super goed!)", view.translationAt(1));
+        assertEquals("NL(Shall we have lunch?)", view.translationAt(2));
+        // All blocks in one request.
+        assertEquals(1, mRequests.size());
+        for (int i = 0; i < 3; i++) assertTrue(view.showsTranslation(i));
+        assertEquals("NL(Hi, how are you doing?)\n\nNL(Super goed!)\n\nNL(Shall we have lunch?)",
+                a.visibleText());
     }
 
     @Test
-    public void translateAllInReadingOrder() throws Exception {
+    public void tapShowsOriginalOfThatText() throws Exception {
         final ResultActivity a = start();
-        assertEquals("Hi! How are you doing?\n\nSuper goed!\n\nShall we have lunch?",
-                a.selectedText());
+        final ScreenshotView view = a.findViewById(R.id.lens_screenshot);
+        final RectF r = view.viewBounds(view.getBlocks().get(2));
+        tap(view, r.centerX(), r.centerY());
+        assertTrue(!view.showsTranslation(2));
+        assertTrue(view.showsTranslation(0));
+        assertEquals("NL(Hi, how are you doing?)\n\nNL(Super goed!)\n\nShall we have lunch?",
+                a.visibleText());
+        tap(view, r.centerX(), r.centerY());
+        assertTrue(view.showsTranslation(2));
+    }
+
+    @Test
+    public void originalButtonSwitchesEverything() throws Exception {
+        final ResultActivity a = start();
+        final ScreenshotView view = a.findViewById(R.id.lens_screenshot);
+        final Button original = a.findViewById(R.id.lens_translate);
+        assertEquals(a.getString(R.string.lens_show_original), original.getText().toString());
+        original.performClick();
+        for (int i = 0; i < 3; i++) assertTrue(!view.showsTranslation(i));
+        assertEquals(a.getString(R.string.lens_show_translation), original.getText().toString());
+        original.performClick();
+        for (int i = 0; i < 3; i++) assertTrue(view.showsTranslation(i));
+    }
+
+    @Test
+    public void longPressOpensDetails() throws Exception {
+        final ResultActivity a = start();
+        a.onBlockLongPressed(1);
+        final Intent started = Shadows.shadowOf(a).getNextStartedActivity();
+        assertEquals(
+                com.android.inputmethod.latin.translateboard.TranslatePopupActivity.class.getName(),
+                started.getComponent().getClassName());
+        assertEquals("Super goed!", started.getStringExtra(Intent.EXTRA_TEXT));
+    }
+
+    @Test
+    public void backgroundColourIsSampledAroundTheText() {
+        final Bitmap b = Bitmap.createBitmap(200, 100, Bitmap.Config.ARGB_8888);
+        b.eraseColor(0xff0b141a);
+        final android.graphics.Canvas c = new android.graphics.Canvas(b);
+        final android.graphics.Paint p = new android.graphics.Paint();
+        p.setColor(0xff005c4b); // bubble
+        c.drawRect(20, 20, 180, 80, p);
+        p.setColor(0xffe9edef); // "text"
+        c.drawRect(40, 40, 160, 60, p);
+        final int bg = ScreenshotView.sampleBackground(b, new Rect(38, 38, 162, 62));
+        assertEquals(0xff005c4b, bg);
+        assertTrue(ScreenshotView.isDark(bg));
     }
 
     @Test
@@ -140,24 +200,44 @@ public class ResultActivityTest {
             @Override
             public List<TextBlock> recognize(Bitmap image, List<String> languages) {
                 return Arrays.asList(
-                        new TextBlock(new Rect(173, 148, 266, 178), "Sofia"),
-                        new TextBlock(new Rect(72, 348, 646, 490), "Hi!"),
-                        new TextBlock(new Rect(419, 604, 1010, 642), "Super"),
-                        new TextBlock(new Rect(70, 756, 639, 890), "Thanks"),
-                        new TextBlock(new Rect(72, 1012, 681, 1094), "Conoces"),
-                        new TextBlock(new Rect(482, 1216, 1008, 1254), "Ja"),
-                        new TextBlock(new Rect(72, 1368, 608, 1450), "Bis"));
+                        new TextBlock(new Rect(72, 348, 646, 490), "Hi! How are you doing? I just arrived in Barcelona and the weather is amazing.", 47),
+                        new TextBlock(new Rect(419, 604, 1010, 642), "Super goed! Veel plezier daar", 38),
+                        new TextBlock(new Rect(70, 756, 639, 890), "Thanks! Shall we have lunch together tomorrow when I'm back?", 45),
+                        new TextBlock(new Rect(72, 1012, 681, 1094), "¿Conoces un buen restaurante cerca de la estación?", 41),
+                        new TextBlock(new Rect(482, 1216, 1008, 1254), "Ja, ik stuur je zo een linkje", 38),
+                        new TextBlock(new Rect(72, 1368, 608, 1450), "Bis morgen! Ich freue mich schon sehr.", 41));
             }
 
             @Override
             public void cancel() {}
         };
+        final java.util.Map<String, String> nl = new java.util.HashMap<>();
+        nl.put("Hi!", "Hoi!");
+        nl.put("How are you doing?", "Hoe gaat het met je?");
+        nl.put("I just arrived in Barcelona and the weather is amazing.",
+                "Ik ben net in Barcelona aangekomen en het weer is geweldig.");
+        nl.put("Thanks!", "Bedankt!");
+        nl.put("Shall we have lunch together tomorrow when I'm back?",
+                "Zullen we morgen samen lunchen als ik terug ben?");
+        nl.put("¿Conoces un buen restaurante cerca de la estación?",
+                "Ken je een goed restaurant in de buurt van het station?");
+        nl.put("Bis morgen!", "Tot morgen!");
+        nl.put("Ich freue mich schon sehr.", "Ik verheug me er al erg op.");
+        com.android.inputmethod.latin.translateboard.Translator.sTestBackend =
+                (text, source, target) -> {
+                    final StringBuilder sb = new StringBuilder();
+                    for (final String line : text.split("\n", -1)) {
+                        if (sb.length() > 0) sb.append("\n");
+                        sb.append(nl.getOrDefault(line, line));
+                    }
+                    return new String[] { sb.toString(), "en" };
+                };
         final File png = screenshot("preview.png");
         final ResultActivity a = Robolectric.buildActivity(ResultActivity.class,
                 ResultActivity.forFile(RuntimeEnvironment.getApplication(), png)).setup().get();
-        for (int i = 0; i < 100; i++) {
+        for (int i = 0; i < 200; i++) {
             ShadowLooper.idleMainLooper();
-            if (!((ScreenshotView) a.findViewById(R.id.lens_screenshot)).getBlocks().isEmpty()) break;
+            if (((ScreenshotView) a.findViewById(R.id.lens_screenshot)).hasTranslations()) break;
             Thread.sleep(20);
         }
         final ScreenshotView view = a.findViewById(R.id.lens_screenshot);
@@ -165,8 +245,7 @@ public class ResultActivityTest {
         root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY));
         root.layout(0, 0, 1080, 2400);
-        final RectF r = view.viewBounds(view.getBlocks().get(4));
-        tap(view, r.centerX(), r.centerY());
+        a.findViewById(R.id.lens_status).setVisibility(View.GONE);
         final Bitmap out = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888);
         root.draw(new android.graphics.Canvas(out));
         try (FileOutputStream os = new FileOutputStream(new File(dir, "lens-result.png"))) {

@@ -25,4 +25,8 @@
     <string name="lens_bubble_notification">Zwevende vertaalknop staat aan</string>
     <string name="lens_bubble_notification_text">Tik op de knop op je scherm om het te vertalen.</string>
     <string name="lens_bubble_stop">Uitzetten</string>
+<string name="lens_translating">Vertalen…</string>
+    <string name="lens_show_original">Origineel</string>
+    <string name="lens_show_translation">Vertaling</string>
+    <string name="lens_hint_tap_original">Tik op een tekst voor het origineel · houd vast voor details</string>
 </resources>

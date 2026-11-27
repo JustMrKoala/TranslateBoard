@@ -26,4 +26,8 @@
     <string name="lens_bubble_notification">Floating translate button is on</string>
     <string name="lens_bubble_notification_text">Tap the button on your screen to translate it.</string>
     <string name="lens_bubble_stop">Turn off</string>
+<string name="lens_translating">Translating…</string>
+    <string name="lens_show_original">Original</string>
+    <string name="lens_show_translation">Translation</string>
+    <string name="lens_hint_tap_original">Tap a text to see the original · hold for details</string>
 </resources>

@@ -1,7 +1,9 @@
 package com.android.inputmethod.latin.translateboard.lens;
 
 import com.android.inputmethod.latin.R;
+import com.android.inputmethod.latin.translateboard.TranslateBoardSettings;
 import com.android.inputmethod.latin.translateboard.TranslatePopupActivity;
+import com.android.inputmethod.latin.translateboard.Translator;
 
 import android.app.Activity;
 import android.content.Context;
@@ -31,6 +33,8 @@ import java.util.concurrent.Executors;
  * and lets the user tap the text to translate.
  */
 public final class ResultActivity extends Activity implements ScreenshotView.Listener {
+    /** Keeps blocks apart in one translation request (kept by the sentence splitter). */
+    static final String BLOCK_SEPARATOR = "\n\n";
     static final String EXTRA_FILE = "file";
     /** Test hook. */
     static OcrEngine sEngineOverride;
@@ -41,7 +45,8 @@ public final class ResultActivity extends Activity implements ScreenshotView.Lis
     private ScreenshotView mView;
     private TextView mStatus;
     private View mProgress;
-    private Button mTranslate;
+    private Button mShowOriginal;
+    private Translator mTranslator;
     private Button mCopy;
     private android.widget.ImageButton mBubbleToggle;
     /** Waiting for "display over other apps" to turn on the floating button. */
@@ -68,11 +73,12 @@ public final class ResultActivity extends Activity implements ScreenshotView.Lis
         mView = findViewById(R.id.lens_screenshot);
         mStatus = findViewById(R.id.lens_status);
         mProgress = findViewById(R.id.lens_progress);
-        mTranslate = findViewById(R.id.lens_translate);
+        mShowOriginal = findViewById(R.id.lens_translate);
+        mTranslator = new Translator(this);
         mCopy = findViewById(R.id.lens_copy);
         mView.setListener(this);
         findViewById(R.id.lens_close).setOnClickListener(v -> finish());
-        mTranslate.setOnClickListener(v -> translate());
+        mShowOriginal.setOnClickListener(v -> toggleAllOriginal());
         mCopy.setOnClickListener(v -> copy());
         mBubbleToggle = findViewById(R.id.lens_bubble_toggle);
         mBubbleToggle.setOnClickListener(v -> toggleBubble());
@@ -133,7 +139,7 @@ public final class ResultActivity extends Activity implements ScreenshotView.Lis
     private void recognize(final Bitmap bitmap) {
         mProgress.setVisibility(View.VISIBLE);
         mStatus.setText(R.string.lens_recognizing);
-        mTranslate.setEnabled(false);
+        mShowOriginal.setEnabled(false);
         mCopy.setEnabled(false);
         final List<String> languages = LensSettings.languages(this);
         mExecutor.execute(() -> {
@@ -161,37 +167,121 @@ public final class ResultActivity extends Activity implements ScreenshotView.Lis
             return;
         }
         mView.setBlocks(blocks);
-        mStatus.setText(R.string.lens_hint_tap);
-        mMain.postDelayed(() -> mStatus.setVisibility(View.GONE), 3000);
-        mTranslate.setEnabled(true);
         mCopy.setEnabled(true);
+        translateBlocks(blocks);
+    }
+
+    /** Translates all blocks into your own language in one go and paints them over the text. */
+    private void translateBlocks(final List<TextBlock> blocks) {
+        mProgress.setVisibility(View.VISIBLE);
+        mStatus.setVisibility(View.VISIBLE);
+        mStatus.setText(R.string.lens_translating);
+        final String target = TranslateBoardSettings.ownLanguage(this);
+        final StringBuilder joined = new StringBuilder();
+        for (final TextBlock b : blocks) {
+            if (joined.length() > 0) joined.append(BLOCK_SEPARATOR);
+            joined.append(b.text);
+        }
+        mTranslator.translate(joined.toString(), TranslateBoardSettings.AUTO, target,
+                new Translator.Callback() {
+                    @Override
+                    public void onResult(final String translation, final String detected) {
+                        if (isFinishing() || isDestroyed()) return;
+                        final String[] parts = translation.split(BLOCK_SEPARATOR, -1);
+                        if (parts.length == blocks.size()) {
+                            for (int i = 0; i < parts.length; i++) parts[i] = parts[i].trim();
+                            onTranslated(parts);
+                        } else {
+                            translateOneByOne(blocks, target, new String[blocks.size()], 0);
+                        }
+                    }
+
+                    @Override
+                    public void onError(final String message) {
+                        onTranslationFailed(message);
+                    }
+                });
+    }
+
+    /** Fallback when the service did not keep the blocks apart. */
+    private void translateOneByOne(final List<TextBlock> blocks, final String target,
+            final String[] out, final int index) {
+        if (index >= blocks.size()) {
+            onTranslated(out);
+            return;
+        }
+        mTranslator.translate(blocks.get(index).text, TranslateBoardSettings.AUTO, target,
+                new Translator.Callback() {
+                    @Override
+                    public void onResult(final String translation, final String detected) {
+                        if (isFinishing() || isDestroyed()) return;
+                        out[index] = translation.trim();
+                        mView.setTranslations(out);
+                        translateOneByOne(blocks, target, out, index + 1);
+                    }
+
+                    @Override
+                    public void onError(final String message) {
+                        onTranslationFailed(message);
+                    }
+                });
+    }
+
+    private void onTranslated(final String[] translations) {
+        mProgress.setVisibility(View.GONE);
+        mView.setTranslations(translations);
+        mShowOriginal.setEnabled(true);
+        updateOriginalButton();
+        mStatus.setText(R.string.lens_hint_tap_original);
+        mMain.postDelayed(() -> mStatus.setVisibility(View.GONE), 3000);
+    }
+
+    private void onTranslationFailed(final String message) {
+        if (isFinishing() || isDestroyed()) return;
+        mProgress.setVisibility(View.GONE);
+        mStatus.setVisibility(View.VISIBLE);
+        mStatus.setText(getString(R.string.tb_error, message));
     }
 
     @Override
-    public void onSelectionChanged(final int selectedCount) {
-        mTranslate.setText(selectedCount == 0 ? R.string.lens_action_translate_all
-                : R.string.lens_action_translate);
+    public void onBlockLongPressed(final int index) {
+        final TextBlock block = mView.getBlocks().get(index);
+        startActivity(new Intent(this, TranslatePopupActivity.class)
+                .setAction(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(TranslatePopupActivity.EXTRA_TEXT, block.text));
     }
 
-    String selectedText() {
+    private void toggleAllOriginal() {
+        mView.setAllOriginal(!mView.isAllOriginal());
+        updateOriginalButton();
+    }
+
+    private void updateOriginalButton() {
+        mShowOriginal.setText(mView.isAllOriginal() ? R.string.lens_show_translation
+                : R.string.lens_show_original);
+    }
+
+    /** What is shown on screen, top to bottom: translations (or originals where shown). */
+    String visibleText() {
+        final List<TextBlock> blocks = mView.getBlocks();
+        final Integer[] order = new Integer[blocks.size()];
+        for (int i = 0; i < order.length; i++) order[i] = i;
+        java.util.Arrays.sort(order, (a, b) -> {
+            final android.graphics.Rect ra = blocks.get(a).bounds;
+            final android.graphics.Rect rb = blocks.get(b).bounds;
+            return ra.top != rb.top ? Integer.compare(ra.top, rb.top)
+                    : Integer.compare(ra.left, rb.left);
+        });
         final StringBuilder sb = new StringBuilder();
-        for (final TextBlock b : mView.selectedOrAll()) {
+        for (final int i : order) {
             if (sb.length() > 0) sb.append("\n\n");
-            sb.append(b.text);
+            sb.append(mView.showsTranslation(i) ? mView.translationAt(i) : blocks.get(i).text);
         }
         return sb.toString();
     }
 
-    private void translate() {
-        final String text = selectedText();
-        if (text.isEmpty()) return;
-        startActivity(new Intent(this, TranslatePopupActivity.class)
-                .setAction(Intent.ACTION_SEND).setType("text/plain")
-                .putExtra(TranslatePopupActivity.EXTRA_TEXT, text));
-    }
-
     private void copy() {
-        final String text = selectedText();
+        final String text = visibleText();
         if (text.isEmpty()) return;
         getSystemService(android.content.ClipboardManager.class).setPrimaryClip(
                 android.content.ClipData.newPlainText("text", text));

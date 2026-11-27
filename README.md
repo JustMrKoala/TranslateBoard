@@ -64,10 +64,12 @@ Voor tekst die je niet kunt selecteren, zoals berichten in WhatsApp of tekst in 
    vertaalicoon ingedrukt.
 2. Het toetsenbord verdwijnt en Android vraagt om toestemming voor één schermopname; kies
    *Volledig scherm*.
-3. De tekst op het scherm wordt herkend en gemarkeerd. Tik op het bericht (of meerdere) en
-   daarna op **Vertalen**; zonder selectie vertaalt **Alles vertalen** de hele pagina.
+3. De tekst op het scherm wordt herkend en meteen vertaald naar *jouw taal*: de vertaling
+   staat over de originele tekst heen, in de kleur van het bericht. Tik op een tekst om het
+   origineel te zien (nog eens tikken: vertaling); **Origineel** onderaan wisselt alles.
+   Houd een tekst vast voor het vertaalvenster met details. **Kopiëren** kopieert wat je ziet.
 
-**Meer vertalen dan op één scherm past:** tik in dat scherm linksonder op het
+**Meer vertalen dan op één scherm past:** tik in dat scherm onderaan op het
 venster-icoon om de **zwevende vertaalknop** aan te zetten (eenmalig: toestemming *Weergeven
 boven andere apps*). Die knop is even groot als het vertaalicoon in de suggestiebalk en blijft
 bovenop je apps staan (versleepbaar). Scroll verder en tik erop: het scherm wordt meteen
