@@ -63,15 +63,34 @@ public final class TranslateBoardSettingsFragment extends SubScreenFragment {
         ocr.setValues(new java.util.HashSet<>(
                 com.android.inputmethod.latin.translateboard.lens.LensSettings
                         .languages(getActivity())));
+        final Preference clear = findPreference(TranslateBoardSettings.PREF_CACHE_CLEAR);
+        clear.setOnPreferenceClickListener(p -> {
+            com.android.inputmethod.latin.translateboard.TranslationCache
+                    .getInstance(getActivity()).clear();
+            android.widget.Toast.makeText(getActivity(), R.string.tb_settings_cache_cleared,
+                    android.widget.Toast.LENGTH_SHORT).show();
+            refresh();
+            return true;
+        });
         refresh();
     }
 
     @Override
     public void onSharedPreferenceChanged(final SharedPreferences prefs, final String key) {
+        if (TranslateBoardSettings.PREF_CACHE.equals(key)) {
+            com.android.inputmethod.latin.translateboard.TranslationCache
+                    .getInstance(getActivity()).onSettingChanged();
+        }
         refresh();
     }
 
     private void refresh() {
+        final Preference clear = findPreference(TranslateBoardSettings.PREF_CACHE_CLEAR);
+        if (clear != null) {
+            clear.setSummary(getString(R.string.tb_settings_cache_count,
+                    com.android.inputmethod.latin.translateboard.TranslationCache
+                            .getInstance(getActivity()).size()));
+        }
         updateListPreferenceSummaryToCurrentValue(TranslateBoardSettings.PREF_PROVIDER);
         updateListPreferenceSummaryToCurrentValue(TranslateBoardSettings.PREF_TARGET_LANG);
         updateListPreferenceSummaryToCurrentValue(TranslateBoardSettings.PREF_OWN_LANG);

@@ -45,6 +45,12 @@ Instelbaar onder *TranslateBoard-instellingen → Vertalen & emoji zoeken*:
 * **LibreTranslate** – open source, zelf te hosten (server + optionele API-sleutel)
 * **DeepL** – eigen (gratis) API-sleutel
 
+Vertalingen worden **per zin onthouden** (op je telefoon, in de privémap van de app). Dezelfde
+tekst wordt dus niet opnieuw verstuurd, en als je tijdens het live vertalen iets aanpast, gaat
+alleen de gewijzigde zin opnieuw naar de vertaaldienst; nieuwe zinnen gaan samen in één
+verzoek. Uitzetten of wissen kan in de instellingen (*Vertalingen onthouden*, *Bewaarde
+vertalingen wissen*).
+
 Tekst wordt **alleen** verstuurd als je de vertaalfunctie gebruikt. In wachtwoordvelden is de
 vertaalknop verborgen. Zolang je niet zoekt of vertaalt is het toetsenbord precies even hoog
 als het gewone GrapheneOS-toetsenbord. Emoji zoeken werkt volledig offline. Wil je helemaal geen netwerk: trek op

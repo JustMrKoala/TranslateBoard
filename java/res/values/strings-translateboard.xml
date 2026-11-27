@@ -54,4 +54,9 @@
     <string name="tb_popup_no_text">No text to translate</string>
     <string name="tb_popup_into">Into:</string>
     <string name="tb_translate_clipboard">Translate clipboard</string>
+<string name="tb_settings_cache">Remember translations</string>
+    <string name="tb_settings_cache_summary">Translations are saved per sentence on your phone, so the same text is not sent again. When editing, only the changed sentence is translated again. If off, they are only kept while the keyboard runs.</string>
+    <string name="tb_settings_cache_clear">Clear saved translations</string>
+    <string name="tb_settings_cache_count">%d sentences saved</string>
+    <string name="tb_settings_cache_cleared">Saved translations cleared</string>
 </resources>

@@ -32,6 +32,8 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -70,24 +72,7 @@ public final class Translator {
         final String input = text.length() > MAX_CHARS ? text.substring(0, MAX_CHARS) : text;
         mExecutor.execute(() -> {
             try {
-                final String[] result;
-                final Backend testBackend = sTestBackend;
-                if (testBackend != null) {
-                    result = testBackend.translate(input, source, target);
-                } else switch (provider) {
-                    case TranslateBoardSettings.PROVIDER_LINGVA:
-                        result = lingva(input, source, target);
-                        break;
-                    case TranslateBoardSettings.PROVIDER_LIBRE:
-                        result = libre(input, source, target);
-                        break;
-                    case TranslateBoardSettings.PROVIDER_DEEPL:
-                        result = deepl(input, source, target);
-                        break;
-                    default:
-                        result = google(input, source, target);
-                        break;
-                }
+                final String[] result = translateCached(input, source, target, provider);
                 mMainHandler.post(() -> callback.onResult(result[0], result[1]));
             } catch (Exception e) {
                 final String msg = e.getMessage() != null ? e.getMessage()
@@ -95,6 +80,91 @@ public final class Translator {
                 mMainHandler.post(() -> callback.onError(msg));
             }
         });
+    }
+
+    /**
+     * Translates sentence by sentence, using {@link TranslationCache} for sentences translated
+     * before. All new sentences go to the service in one request.
+     */
+    private String[] translateCached(final String input, final String source,
+            final String target, final String provider) throws Exception {
+        final TranslationCache cache = TranslationCache.getInstance(mContext);
+        final List<Segmenter.Segment> segs = Segmenter.split(input);
+        final String[] out = new String[segs.size()];
+        String detected = null;
+        final List<Integer> missing = new ArrayList<>();
+        for (int i = 0; i < segs.size(); i++) {
+            final String text = segs.get(i).text;
+            if (text.isEmpty()) {
+                out[i] = "";
+                continue;
+            }
+            final String[] hit = cache.get(TranslationCache.key(provider, source, target, text));
+            if (hit != null) {
+                out[i] = hit[0];
+                if (detected == null) detected = hit[1];
+            } else {
+                missing.add(i);
+            }
+        }
+        if (!missing.isEmpty()) {
+            String[] lines = null;
+            String fetchedDetected = null;
+            if (missing.size() > 1) {
+                // One request for all new sentences, one per line.
+                final StringBuilder joined = new StringBuilder();
+                for (final int i : missing) {
+                    if (joined.length() > 0) joined.append('\n');
+                    joined.append(segs.get(i).text);
+                }
+                final String[] r = backend(joined.toString(), source, target, provider);
+                final String[] split = r[0].split("\n", -1);
+                if (split.length == missing.size()) {
+                    lines = split;
+                    fetchedDetected = r[1];
+                }
+            }
+            if (lines == null) {
+                // A single sentence, or the service merged lines: one request per sentence.
+                lines = new String[missing.size()];
+                for (int k = 0; k < missing.size(); k++) {
+                    final String[] r = backend(segs.get(missing.get(k)).text, source, target,
+                            provider);
+                    lines[k] = r[0];
+                    if (fetchedDetected == null) fetchedDetected = r[1];
+                }
+            }
+            for (int k = 0; k < missing.size(); k++) {
+                final int i = missing.get(k);
+                out[i] = lines[k].trim();
+                cache.put(TranslationCache.key(provider, source, target, segs.get(i).text),
+                        out[i], fetchedDetected);
+            }
+            if (fetchedDetected != null) detected = fetchedDetected;
+        }
+        final StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < segs.size(); i++) {
+            final Segmenter.Segment seg = segs.get(i);
+            sb.append(seg.before).append(out[i]).append(seg.after);
+        }
+        return new String[] { sb.toString(), detected };
+    }
+
+    /** One request to the selected translation service. */
+    private String[] backend(final String text, final String source, final String target,
+            final String provider) throws Exception {
+        final Backend testBackend = sTestBackend;
+        if (testBackend != null) return testBackend.translate(text, source, target);
+        switch (provider) {
+            case TranslateBoardSettings.PROVIDER_LINGVA:
+                return lingva(text, source, target);
+            case TranslateBoardSettings.PROVIDER_LIBRE:
+                return libre(text, source, target);
+            case TranslateBoardSettings.PROVIDER_DEEPL:
+                return deepl(text, source, target);
+            default:
+                return google(text, source, target);
+        }
     }
 
     // --- Google Translate (public "gtx" web endpoint, no key) ---

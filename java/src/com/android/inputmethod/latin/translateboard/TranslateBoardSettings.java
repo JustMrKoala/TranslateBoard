@@ -34,6 +34,9 @@ public final class TranslateBoardSettings {
     public static final String PREF_TARGET_LANG = "tb_target_lang";
     /** Language that received text (popup / clipboard) is translated into: your own. */
     public static final String PREF_OWN_LANG = "tb_own_lang";
+    /** Remember translations on the device (otherwise only while the app runs). */
+    public static final String PREF_CACHE = "tb_cache_translations";
+    public static final String PREF_CACHE_CLEAR = "tb_cache_clear";
 
     public static final String PROVIDER_GOOGLE = "google";
     public static final String PROVIDER_LINGVA = "lingva";
@@ -74,6 +77,10 @@ public final class TranslateBoardSettings {
         // Most people translate their own language into English, and English into theirs.
         def = "en".equals(def) ? "nl" : "en";
         return prefs(context).getString(PREF_TARGET_LANG, def);
+    }
+
+    public static boolean cacheEnabled(final Context context) {
+        return prefs(context).getBoolean(PREF_CACHE, true);
     }
 
     public static String ownLanguage(final Context context) {

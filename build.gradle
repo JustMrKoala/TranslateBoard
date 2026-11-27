@@ -42,8 +42,8 @@ android {
         // edge-to-edge: the keyboard would draw under the navigation bar (hide / switch keyboard
         // buttons) instead of above it, unlike the stock keyboard.
         targetSdk 30
-        versionCode 11
-        versionName '1.1.0'
+        versionCode 12
+        versionName '1.1.1'
 
         externalNativeBuild {
             cmake {

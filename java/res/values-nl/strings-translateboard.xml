@@ -51,4 +51,9 @@
     <string name="tb_popup_no_text">Geen tekst om te vertalen</string>
     <string name="tb_popup_into">Naar:</string>
     <string name="tb_translate_clipboard">Klembord vertalen</string>
+<string name="tb_settings_cache">Vertalingen onthouden</string>
+    <string name="tb_settings_cache_summary">Vertalingen worden per zin op je telefoon bewaard, zodat dezelfde tekst niet opnieuw verstuurd wordt. Bij aanpassen wordt alleen de gewijzigde zin opnieuw vertaald. Uit: alleen onthouden zolang het toetsenbord draait.</string>
+    <string name="tb_settings_cache_clear">Bewaarde vertalingen wissen</string>
+    <string name="tb_settings_cache_count">%d zinnen bewaard</string>
+    <string name="tb_settings_cache_cleared">Bewaarde vertalingen gewist</string>
 </resources>
