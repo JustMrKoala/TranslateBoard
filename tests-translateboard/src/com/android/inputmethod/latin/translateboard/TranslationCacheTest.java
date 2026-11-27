@@ -31,7 +31,7 @@ public class TranslationCacheTest {
     public void setUp() {
         mContext = RuntimeEnvironment.getApplication();
         TranslationCache.resetForTest();
-        new File(mContext.getFilesDir(), "translation_cache.json").delete();
+        new File(mContext.getFilesDir(), "translation_cache_v2.json").delete();
         Translator.sTestBackend = (text, source, target) -> {
             mRequests.add(text);
             final StringBuilder sb = new StringBuilder();
@@ -108,7 +108,7 @@ public class TranslationCacheTest {
     public void savedOnTheDeviceAcrossRestarts() throws Exception {
         translate(new Translator(mContext), "Goedemorgen. Fijne dag!");
         TranslationCache.getInstance(mContext).saveNow();
-        assertTrue(new File(mContext.getFilesDir(), "translation_cache.json").exists());
+        assertTrue(new File(mContext.getFilesDir(), "translation_cache_v2.json").exists());
         TranslationCache.resetForTest();
         mRequests.clear();
         assertEquals("T(Goedemorgen.) T(Fijne dag!)",
@@ -124,7 +124,7 @@ public class TranslationCacheTest {
             final Translator t = new Translator(mContext);
             translate(t, "Geheim bericht.");
             TranslationCache.getInstance(mContext).saveNow();
-            assertFalse(new File(mContext.getFilesDir(), "translation_cache.json").exists());
+            assertFalse(new File(mContext.getFilesDir(), "translation_cache_v2.json").exists());
             // Still remembered while running.
             mRequests.clear();
             translate(t, "Geheim bericht.");
@@ -142,7 +142,7 @@ public class TranslationCacheTest {
         TranslationCache.getInstance(mContext).saveNow();
         TranslationCache.getInstance(mContext).clear();
         assertEquals(0, TranslationCache.getInstance(mContext).size());
-        assertFalse(new File(mContext.getFilesDir(), "translation_cache.json").exists());
+        assertFalse(new File(mContext.getFilesDir(), "translation_cache_v2.json").exists());
         mRequests.clear();
         translate(t, "Hallo.");
         assertEquals(1, mRequests.size());
@@ -155,5 +155,27 @@ public class TranslationCacheTest {
         assertEquals("T(Een.) T(Twee.)", translate(t, "Een. Twee."));
         // The batch came back as one line, so each sentence was asked separately.
         assertEquals(3, mRequests.size());
+    }
+
+    @Test
+    public void untranslatedTextIsNotRemembered() throws Exception {
+        // The service returns the text unchanged although it detected another language.
+        Translator.sTestBackend = (text, source, target) -> {
+            mRequests.add(text);
+            return new String[] { text, "es" };
+        };
+        final Translator t = new Translator(mContext);
+        translate(t, "Hola amigo.");
+        translate(t, "Hola amigo.");
+        assertEquals(2, mRequests.size());
+    }
+
+    @Test
+    public void oldCacheFileIsRemoved() throws Exception {
+        final File old = new File(mContext.getFilesDir(), "translation_cache.json");
+        java.nio.file.Files.write(old.toPath(), "[]".getBytes());
+        TranslationCache.resetForTest();
+        TranslationCache.getInstance(mContext).size();
+        assertFalse(old.exists());
     }
 }

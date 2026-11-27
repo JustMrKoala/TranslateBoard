@@ -27,7 +27,9 @@ import java.util.concurrent.TimeUnit;
 public final class TranslationCache {
     private static final String TAG = "TranslationCache";
     static final int MAX_ENTRIES = 3000;
-    private static final String FILE = "translation_cache.json";
+    /** v2: v1 could hold untranslated text from mixed-language requests (1.1.1–1.2.0). */
+    private static final String FILE = "translation_cache_v2.json";
+    private static final String OLD_FILE = "translation_cache.json";
     private static final long SAVE_DELAY_MS = 2000;
 
     private static TranslationCache sInstance;
@@ -69,6 +71,8 @@ public final class TranslationCache {
     private void ensureLoaded() {
         if (mLoaded) return;
         mLoaded = true;
+        //noinspection ResultOfMethodCallIgnored
+        new File(mContext.getFilesDir(), OLD_FILE).delete();
         if (!persistent()) return;
         final File f = file();
         if (!f.exists()) return;

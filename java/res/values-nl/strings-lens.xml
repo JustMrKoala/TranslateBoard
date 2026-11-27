@@ -33,4 +33,5 @@
     <string name="lens_settings_download_suffix">%s (downloaden)</string>
     <string name="lens_models_downloaded">Taalmodellen gedownload</string>
     <string name="lens_models_download_failed">Kon taalmodel niet downloaden: %s</string>
+<string name="lens_hint_poorly_read">Sommige tekst was slecht leesbaar. Andere taal of ander schrift? Tik om talen te kiezen.</string>
 </resources>

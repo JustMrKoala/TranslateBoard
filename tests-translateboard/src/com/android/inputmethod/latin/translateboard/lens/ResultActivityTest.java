@@ -124,8 +124,8 @@ public class ResultActivityTest {
         assertEquals("NL(Hi, how are you doing?)", view.translationAt(0));
         assertEquals("NL(Super goed!)", view.translationAt(1));
         assertEquals("NL(Shall we have lunch?)", view.translationAt(2));
-        // All blocks in one request.
-        assertEquals(1, mRequests.size());
+        // One request per message: each gets its own language detection.
+        assertEquals(3, mRequests.size());
         for (int i = 0; i < 3; i++) assertTrue(view.showsTranslation(i));
         assertEquals("NL(Hi, how are you doing?)\n\nNL(Super goed!)\n\nNL(Shall we have lunch?)",
                 a.visibleText());
@@ -292,5 +292,102 @@ public class ResultActivityTest {
         // No screenshot file was written.
         assertTrue(!new File(RuntimeEnvironment.getApplication().getCacheDir(), "capture.png")
                 .exists());
+    }
+
+    /** Like Google Translate: one detected language per request; other languages stay as-is. */
+    private static String[] googleLike(final String text) {
+        final java.util.Map<String, String> dict = new java.util.HashMap<>();
+        dict.put("Good morning!", "en:Goedemorgen!");
+        dict.put("¿Dónde estás?", "es:Waar ben je?");
+        dict.put("Bis später!", "de:Tot later!");
+        dict.put("Hoi hoi", "nl:Hoi hoi");
+        final String[] lines = text.split("\n", -1);
+        String requestLang = null;
+        final StringBuilder sb = new StringBuilder();
+        for (final String line : lines) {
+            final String e = dict.get(line);
+            final String lang = e == null ? null : e.substring(0, 2);
+            if (requestLang == null) requestLang = lang;
+            if (sb.length() > 0) sb.append("\n");
+            sb.append(e != null && lang.equals(requestLang) ? e.substring(3) : line);
+        }
+        return new String[] { sb.toString(), requestLang };
+    }
+
+    @Test
+    public void mixedLanguagesAreEachDetectedAndTranslated() throws Exception {
+        com.android.inputmethod.latin.translateboard.TranslateBoardSettings.setOwnLanguage(
+                RuntimeEnvironment.getApplication(), "nl");
+        com.android.inputmethod.latin.translateboard.Translator.sTestBackend =
+                (text, source, target) -> googleLike(text);
+        ResultActivity.sEngineOverride = new OcrEngine() {
+            @Override
+            public List<TextBlock> recognize(Bitmap image, List<String> languages) {
+                return Arrays.asList(
+                        new TextBlock(new Rect(70, 100, 600, 150), "Good morning!"),
+                        new TextBlock(new Rect(400, 200, 1000, 250), "Hoi hoi"),
+                        new TextBlock(new Rect(70, 300, 600, 350), "¿Dónde estás?"),
+                        new TextBlock(new Rect(70, 400, 600, 450), "Bis später!"));
+            }
+
+            @Override
+            public void cancel() {}
+        };
+        final ResultActivity a = Robolectric.buildActivity(ResultActivity.class,
+                ResultActivity.forBitmap(RuntimeEnvironment.getApplication(),
+                        Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)))
+                .setup().get();
+        final ScreenshotView view = a.findViewById(R.id.lens_screenshot);
+        for (int i = 0; i < 200 && view.translationAt(3) == null; i++) {
+            ShadowLooper.idleMainLooper();
+            Thread.sleep(20);
+        }
+        ShadowLooper.idleMainLooper();
+        assertEquals("Goedemorgen!", view.translationAt(0));
+        assertEquals("Hoi hoi", view.translationAt(1));
+        assertEquals("Waar ben je?", view.translationAt(2));
+        assertEquals("Tot later!", view.translationAt(3));
+        assertEquals("en", view.detectedAt(0));
+        assertEquals(null, view.detectedAt(1)); // already your own language
+        assertEquals("es", view.detectedAt(2));
+        assertEquals("de", view.detectedAt(3));
+        // The old single-request way would have left the Spanish and German untranslated:
+        assertEquals("Goedemorgen!\nHoi hoi\n¿Dónde estás?\nBis später!",
+                googleLike("Good morning!\nHoi hoi\n¿Dónde estás?\nBis später!")[0]);
+    }
+
+    @Test
+    public void poorlyReadTextPointsToLanguageSettings() throws Exception {
+        ResultActivity.sEngineOverride = new OcrEngine() {
+            @Override
+            public List<TextBlock> recognize(Bitmap image, List<String> languages) {
+                return Arrays.asList(
+                        new TextBlock(new Rect(70, 100, 600, 150), "Hello", 50, 95f),
+                        new TextBlock(new Rect(70, 300, 600, 350), "Bpnbet kak gena", 50, 48f));
+            }
+
+            @Override
+            public void cancel() {}
+        };
+        final ResultActivity a = Robolectric.buildActivity(ResultActivity.class,
+                ResultActivity.forBitmap(RuntimeEnvironment.getApplication(),
+                        Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)))
+                .setup().get();
+        final ScreenshotView view = a.findViewById(R.id.lens_screenshot);
+        for (int i = 0; i < 200 && view.translationAt(1) == null; i++) {
+            ShadowLooper.idleMainLooper();
+            Thread.sleep(20);
+        }
+        ShadowLooper.idleMainLooper();
+        assertTrue(a.hasPoorlyReadText());
+        final android.widget.TextView status = a.findViewById(R.id.lens_status);
+        assertEquals(a.getString(R.string.lens_hint_poorly_read), status.getText().toString());
+        status.performClick();
+        final Intent started = Shadows.shadowOf(a).getNextStartedActivity();
+        assertEquals(com.android.inputmethod.latin.settings.SettingsActivity.class.getName(),
+                started.getComponent().getClassName());
+        assertEquals(com.android.inputmethod.latin.settings.TranslateBoardSettingsFragment.class
+                .getName(), started.getStringExtra(
+                        android.preference.PreferenceActivity.EXTRA_SHOW_FRAGMENT));
     }
 }

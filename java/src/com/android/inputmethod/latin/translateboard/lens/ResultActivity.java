@@ -35,6 +35,8 @@ import java.util.concurrent.Executors;
 public final class ResultActivity extends Activity implements ScreenshotView.Listener {
     /** Keeps blocks apart in one translation request (kept by the sentence splitter). */
     static final String BLOCK_SEPARATOR = "\n\n";
+    /** Below this OCR confidence a block was probably read in the wrong language/script. */
+    static final float POOR_CONFIDENCE = 60f;
     static final String EXTRA_FILE = "file";
     /** Test hook. */
     static OcrEngine sEngineOverride;
@@ -193,69 +195,70 @@ public final class ResultActivity extends Activity implements ScreenshotView.Lis
         translateBlocks(blocks);
     }
 
-    /** Translates all blocks into your own language in one go and paints them over the text. */
+    /**
+     * Translates every block into your own language, each with its own language detection (a
+     * screen often mixes languages), and paints each translation as soon as it arrives.
+     */
     private void translateBlocks(final List<TextBlock> blocks) {
         mProgress.setVisibility(View.VISIBLE);
         mStatus.setVisibility(View.VISIBLE);
         mStatus.setText(R.string.lens_translating);
         final String target = TranslateBoardSettings.ownLanguage(this);
-        final StringBuilder joined = new StringBuilder();
-        for (final TextBlock b : blocks) {
-            if (joined.length() > 0) joined.append(BLOCK_SEPARATOR);
-            joined.append(b.text);
-        }
-        mTranslator.translate(joined.toString(), TranslateBoardSettings.AUTO, target,
-                new Translator.Callback() {
+        final List<String> texts = new java.util.ArrayList<>();
+        for (final TextBlock b : blocks) texts.add(b.text);
+        mTranslator.translateEach(texts, TranslateBoardSettings.AUTO, target,
+                new Translator.EachCallback() {
                     @Override
-                    public void onResult(final String translation, final String detected) {
+                    public void onItem(final int index, final String translation,
+                            final String detected) {
                         if (isFinishing() || isDestroyed()) return;
-                        final String[] parts = translation.split(BLOCK_SEPARATOR, -1);
-                        if (parts.length == blocks.size()) {
-                            for (int i = 0; i < parts.length; i++) parts[i] = parts[i].trim();
-                            onTranslated(parts);
+                        // No tag for text that already was in your own language.
+                        final String tag = detected == null || detected.equals(target)
+                                ? null : detected;
+                        mView.setTranslation(index, translation.trim(), tag);
+                    }
+
+                    @Override
+                    public void onDone(final String firstError) {
+                        if (isFinishing() || isDestroyed()) return;
+                        if (firstError != null && !mView.hasTranslations()) {
+                            onTranslationFailed(firstError);
                         } else {
-                            translateOneByOne(blocks, target, new String[blocks.size()], 0);
+                            onTranslated();
                         }
                     }
-
-                    @Override
-                    public void onError(final String message) {
-                        onTranslationFailed(message);
-                    }
                 });
     }
 
-    /** Fallback when the service did not keep the blocks apart. */
-    private void translateOneByOne(final List<TextBlock> blocks, final String target,
-            final String[] out, final int index) {
-        if (index >= blocks.size()) {
-            onTranslated(out);
-            return;
-        }
-        mTranslator.translate(blocks.get(index).text, TranslateBoardSettings.AUTO, target,
-                new Translator.Callback() {
-                    @Override
-                    public void onResult(final String translation, final String detected) {
-                        if (isFinishing() || isDestroyed()) return;
-                        out[index] = translation.trim();
-                        mView.setTranslations(out);
-                        translateOneByOne(blocks, target, out, index + 1);
-                    }
-
-                    @Override
-                    public void onError(final String message) {
-                        onTranslationFailed(message);
-                    }
-                });
-    }
-
-    private void onTranslated(final String[] translations) {
+    private void onTranslated() {
         mProgress.setVisibility(View.GONE);
-        mView.setTranslations(translations);
         mShowOriginal.setEnabled(true);
         updateOriginalButton();
-        mStatus.setText(R.string.lens_hint_tap_original);
-        mMain.postDelayed(() -> mStatus.setVisibility(View.GONE), 3000);
+        if (hasPoorlyReadText()) {
+            // Probably a language (script) that is not turned on for text recognition.
+            mStatus.setText(R.string.lens_hint_poorly_read);
+            mStatus.setOnClickListener(v -> openOcrLanguageSettings());
+            mMain.postDelayed(() -> mStatus.setVisibility(View.GONE), 8000);
+        } else {
+            mStatus.setText(R.string.lens_hint_tap_original);
+            mMain.postDelayed(() -> mStatus.setVisibility(View.GONE), 3000);
+        }
+    }
+
+    boolean hasPoorlyReadText() {
+        for (final TextBlock b : mView.getBlocks()) {
+            if (b.confidence < POOR_CONFIDENCE) return true;
+        }
+        return false;
+    }
+
+    private void openOcrLanguageSettings() {
+        startActivity(new Intent(this,
+                com.android.inputmethod.latin.settings.SettingsActivity.class)
+                .putExtra(android.preference.PreferenceActivity.EXTRA_SHOW_FRAGMENT,
+                        com.android.inputmethod.latin.settings.TranslateBoardSettingsFragment
+                                .class.getName())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
     private void onTranslationFailed(final String message) {

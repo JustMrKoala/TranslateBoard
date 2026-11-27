@@ -34,4 +34,5 @@
     <string name="lens_settings_download_suffix">%s (download)</string>
     <string name="lens_models_downloaded">Language models downloaded</string>
     <string name="lens_models_download_failed">Could not download language model: %s</string>
+<string name="lens_hint_poorly_read">Some text was hard to read. Another language or script? Tap to choose languages.</string>
 </resources>

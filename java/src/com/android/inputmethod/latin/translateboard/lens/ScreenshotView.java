@@ -39,6 +39,9 @@ public final class ScreenshotView extends View {
     private final List<TextBlock> mBlocks = new ArrayList<>();
     private String[] mTranslations = new String[0];
     private int[] mBackgrounds = new int[0];
+    /** Detected source language per block (null if unknown or your own language). */
+    private String[] mDetected = new String[0];
+    private final TextPaint mTag = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     /** Blocks the user tapped to see the original text. */
     private final Set<Integer> mShowOriginal = new HashSet<>();
     private boolean mAllOriginal;
@@ -64,6 +67,8 @@ public final class ScreenshotView extends View {
         mStroke.setStrokeWidth(2 * density);
         mStroke.setColor(context.getColor(R.color.lens_box_stroke));
         mFill.setColor(context.getColor(R.color.lens_box_fill));
+        mTag.setTextSize(10 * getResources().getDisplayMetrics().scaledDensity);
+        mTag.setFakeBoldText(true);
         mGestures = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
             @Override
             public boolean onDown(final MotionEvent e) {
@@ -101,6 +106,7 @@ public final class ScreenshotView extends View {
         mBlocks.clear();
         mBlocks.addAll(blocks);
         mTranslations = new String[blocks.size()];
+        mDetected = new String[blocks.size()];
         mBackgrounds = new int[blocks.size()];
         for (int i = 0; i < blocks.size(); i++) {
             mBackgrounds[i] = mBitmap == null ? Color.WHITE
@@ -114,6 +120,18 @@ public final class ScreenshotView extends View {
     public void setTranslations(final String[] translations) {
         mTranslations = Arrays.copyOf(translations, mBlocks.size());
         invalidate();
+    }
+
+    /** Translation of one block, with its detected language (shown as a small tag). */
+    public void setTranslation(final int i, final String translation, final String detected) {
+        if (i < 0 || i >= mBlocks.size()) return;
+        mTranslations[i] = translation;
+        mDetected[i] = detected;
+        invalidate();
+    }
+
+    public String detectedAt(final int i) {
+        return i < mDetected.length ? mDetected[i] : null;
     }
 
     public String translationAt(final int i) {
@@ -202,7 +220,7 @@ public final class ScreenshotView extends View {
             mTmp.set(viewBounds(block));
             if (showsTranslation(i)) {
                 drawTranslation(canvas, mTranslations[i], mTmp, block.lineHeight * scale,
-                        mBackgrounds[i]);
+                        mBackgrounds[i], i < mDetected.length ? mDetected[i] : null);
             } else if (mTranslations.length == 0 || translationAt(i) == null) {
                 // Not translated (yet): just mark the text.
                 canvas.drawRoundRect(mTmp, mRadius, mRadius, mFill);
@@ -219,7 +237,7 @@ public final class ScreenshotView extends View {
      * size that fits the same box (growing the box downwards when the text is much longer).
      */
     private void drawTranslation(final Canvas canvas, final String text, final RectF box,
-            final float lineHeight, final int background) {
+            final float lineHeight, final int background, final String detected) {
         final int width = Math.max(1, Math.round(box.width() - 2 * mPad));
         float size = Math.max(10f, lineHeight * 0.72f);
         final float minSize = Math.max(9f * getResources().getDisplayMetrics().density * 0.8f,
@@ -239,6 +257,14 @@ public final class ScreenshotView extends View {
         canvas.translate(cover.left + mPad, top);
         layout.draw(canvas);
         canvas.restore();
+        if (detected != null) {
+            // Small language tag (e.g. "ES") in the top right corner.
+            final String tag = detected.toUpperCase(java.util.Locale.ROOT);
+            mTag.setColor(isDark(background) ? 0x99FFFFFF : 0x99000000);
+            final float w = mTag.measureText(tag);
+            canvas.drawText(tag, cover.right - w - mPad, cover.top + mTag.getTextSize() + mPad / 2,
+                    mTag);
+        }
     }
 
     private StaticLayout layout(final String text, final float size, final int width) {

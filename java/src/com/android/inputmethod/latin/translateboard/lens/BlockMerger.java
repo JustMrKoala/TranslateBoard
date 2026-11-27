@@ -43,7 +43,8 @@ final class BlockMerger {
                 final Rect r = new Rect(a.bounds);
                 r.union(b.bounds);
                 out.set(target, new TextBlock(r, TextCleanup.clean(a.text + "\n" + b.text),
-                        Math.min(a.lineHeight, b.lineHeight)));
+                        Math.min(a.lineHeight, b.lineHeight),
+                        Math.min(a.confidence, b.confidence)));
             }
         }
         return out;

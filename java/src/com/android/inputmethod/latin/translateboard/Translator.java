@@ -66,6 +66,55 @@ public final class Translator {
         mContext = context.getApplicationContext();
     }
 
+    /** Results of {@link #translateEach}, on the main thread. */
+    public interface EachCallback {
+        /** Text {@code index} is translated ({@code detected}: its own source language). */
+        void onItem(int index, String translation, String detected);
+        /** All done; {@code firstError} is null if every text was translated. */
+        void onDone(String firstError);
+    }
+
+    /** Parallel requests for {@link #translateEach}. */
+    private static final ExecutorService sEachPool = Executors.newFixedThreadPool(4);
+
+    /**
+     * Translates several independent texts (e.g. chat messages on a screenshot), each with its
+     * own language detection: one request with a mix of languages would be detected as a single
+     * language, leaving the others untranslated. Runs in parallel and uses the cache.
+     */
+    public void translateEach(final List<String> texts, final String source,
+            final String target, final EachCallback callback) {
+        final String provider = TranslateBoardSettings.provider(mContext);
+        final java.util.concurrent.atomic.AtomicInteger left =
+                new java.util.concurrent.atomic.AtomicInteger(texts.size());
+        final String[] firstError = new String[1];
+        if (texts.isEmpty()) {
+            mMainHandler.post(() -> callback.onDone(null));
+            return;
+        }
+        for (int i = 0; i < texts.size(); i++) {
+            final int index = i;
+            final String text = texts.get(i);
+            final String input = text.length() > MAX_CHARS ? text.substring(0, MAX_CHARS) : text;
+            sEachPool.execute(() -> {
+                try {
+                    final String[] r = translateCached(input, source, target, provider);
+                    mMainHandler.post(() -> callback.onItem(index, r[0], r[1]));
+                } catch (Exception e) {
+                    synchronized (firstError) {
+                        if (firstError[0] == null) {
+                            firstError[0] = e.getMessage() != null ? e.getMessage()
+                                    : e.getClass().getSimpleName();
+                        }
+                    }
+                }
+                if (left.decrementAndGet() == 0) {
+                    mMainHandler.post(() -> callback.onDone(firstError[0]));
+                }
+            });
+        }
+    }
+
     public void translate(final String text, final String source, final String target,
             final Callback callback) {
         final String provider = TranslateBoardSettings.provider(mContext);
@@ -137,8 +186,15 @@ public final class Translator {
             for (int k = 0; k < missing.size(); k++) {
                 final int i = missing.get(k);
                 out[i] = lines[k].trim();
-                cache.put(TranslationCache.key(provider, source, target, segs.get(i).text),
-                        out[i], fetchedDetected);
+                // Text returned unchanged although it is in another language was not really
+                // translated (e.g. a mixed-language request): don't remember that.
+                final boolean suspicious = out[i].equals(segs.get(i).text)
+                        && fetchedDetected != null && !fetchedDetected.equals(target)
+                        && !"auto".equals(fetchedDetected);
+                if (!suspicious) {
+                    cache.put(TranslationCache.key(provider, source, target, segs.get(i).text),
+                            out[i], fetchedDetected);
+                }
             }
             if (fetchedDetected != null) detected = fetchedDetected;
         }

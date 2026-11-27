@@ -104,10 +104,12 @@ public final class TesseractOcr implements OcrEngine {
             do {
                 final String text = it.getUTF8Text(level);
                 final Rect r = it.getBoundingRect(level);
-                if (text != null && r != null && it.confidence(level) >= 40f) {
+                final float conf = it.confidence(level);
+                if (text != null && r != null && conf >= 40f) {
                     final String t = TextCleanup.clean(text);
                     if (!t.isEmpty()) {
-                        out.add(new TextBlock(r, t, r.height() / TextCleanup.lineCount(text)));
+                        out.add(new TextBlock(r, t, r.height() / TextCleanup.lineCount(text),
+                                conf));
                     }
                 }
             } while (it.next(level));
