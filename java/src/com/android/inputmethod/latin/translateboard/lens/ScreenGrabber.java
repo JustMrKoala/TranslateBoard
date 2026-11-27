@@ -18,8 +18,6 @@ import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.WindowManager;
 
-import java.io.File;
-import java.io.FileOutputStream;
 import java.nio.ByteBuffer;
 
 /**
@@ -32,7 +30,8 @@ final class ScreenGrabber {
     private static final long FRAME_WAIT_MS = 400;
 
     interface Callback {
-        void onCaptured(File png);
+        /** The screenshot, handed over in memory (no file: faster, and nothing on disk). */
+        void onCaptured(Bitmap screenshot);
         void onFailed(String reason);
     }
 
@@ -129,13 +128,7 @@ final class ScreenGrabber {
         final Callback cb = mPending;
         mPending = null;
         try {
-            final Bitmap bitmap = toBitmap(mLatest, mWidth, mHeight);
-            final File out = new File(mContext.getCacheDir(), "capture.png");
-            try (FileOutputStream os = new FileOutputStream(out)) {
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, os);
-            }
-            bitmap.recycle();
-            cb.onCaptured(out);
+            cb.onCaptured(toBitmap(mLatest, mWidth, mHeight));
         } catch (Exception e) {
             Log.e(TAG, "capture", e);
             cb.onFailed(String.valueOf(e.getMessage()));

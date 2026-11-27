@@ -274,4 +274,23 @@ public class ResultActivityTest {
         assertEquals(CaptureActivity.class.getName(), started.getComponent().getClassName());
         assertTrue(started.getBooleanExtra(CaptureActivity.EXTRA_START_BUBBLE, false));
     }
+
+    @Test
+    public void screenshotIsHandedOverInMemory() throws Exception {
+        ResultActivity.sEngineOverride = new FakeOcr();
+        final Bitmap shot = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888);
+        final ResultActivity a = Robolectric.buildActivity(ResultActivity.class,
+                ResultActivity.forBitmap(RuntimeEnvironment.getApplication(), shot))
+                .setup().get();
+        for (int i = 0; i < 200; i++) {
+            ShadowLooper.idleMainLooper();
+            if (((ScreenshotView) a.findViewById(R.id.lens_screenshot)).hasTranslations()) break;
+            Thread.sleep(20);
+        }
+        assertTrue(!a.isFinishing());
+        assertEquals(3, ((ScreenshotView) a.findViewById(R.id.lens_screenshot)).getBlocks().size());
+        // No screenshot file was written.
+        assertTrue(!new File(RuntimeEnvironment.getApplication().getCacheDir(), "capture.png")
+                .exists());
+    }
 }

@@ -58,6 +58,17 @@ public final class ResultActivity extends Activity implements ScreenshotView.Lis
                         | Intent.FLAG_ACTIVITY_NO_ANIMATION);
     }
 
+    /** The screenshot is handed over in memory; only the newest one is kept. */
+    private static Bitmap sPendingBitmap;
+    static final String EXTRA_IN_MEMORY = "in_memory";
+
+    static Intent forBitmap(final Context c, final Bitmap screenshot) {
+        sPendingBitmap = screenshot;
+        return new Intent(c, ResultActivity.class).putExtra(EXTRA_IN_MEMORY, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+    }
+
     static Intent forUri(final Context c, final Uri uri) {
         return new Intent(c, ResultActivity.class).setAction(Intent.ACTION_SEND)
                 .setType("image/*").putExtra(Intent.EXTRA_STREAM, uri)
@@ -83,7 +94,7 @@ public final class ResultActivity extends Activity implements ScreenshotView.Lis
         mBubbleToggle = findViewById(R.id.lens_bubble_toggle);
         mBubbleToggle.setOnClickListener(v -> toggleBubble());
         updateBubbleToggle();
-        mEngine = sEngineOverride != null ? sEngineOverride : new TesseractOcr(this);
+        mEngine = sEngineOverride != null ? sEngineOverride : TesseractOcr.getInstance(this);
 
         final Bitmap bitmap = load(getIntent());
         if (bitmap == null) {
@@ -109,6 +120,11 @@ public final class ResultActivity extends Activity implements ScreenshotView.Lis
 
     private Bitmap load(final Intent intent) {
         try {
+            if (intent.getBooleanExtra(EXTRA_IN_MEMORY, false)) {
+                final Bitmap b = sPendingBitmap;
+                sPendingBitmap = null;
+                if (b != null) return b;
+            }
             final String path = intent.getStringExtra(EXTRA_FILE);
             if (path != null) {
                 final Bitmap b = BitmapFactory.decodeFile(path);
@@ -139,6 +155,12 @@ public final class ResultActivity extends Activity implements ScreenshotView.Lis
     private void recognize(final Bitmap bitmap) {
         mProgress.setVisibility(View.VISIBLE);
         mStatus.setText(R.string.lens_recognizing);
+        for (final String l : LensSettings.languages(this)) {
+            if (!OcrModels.isAvailable(this, l)) {
+                mStatus.setText(R.string.lens_downloading_models);
+                break;
+            }
+        }
         mShowOriginal.setEnabled(false);
         mCopy.setEnabled(false);
         final List<String> languages = LensSettings.languages(this);

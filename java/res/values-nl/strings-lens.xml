@@ -29,4 +29,8 @@
     <string name="lens_show_original">Origineel</string>
     <string name="lens_show_translation">Vertaling</string>
     <string name="lens_hint_tap_original">Tik op een tekst voor het origineel · houd vast voor details</string>
+<string name="lens_downloading_models">Taalmodellen downloaden…</string>
+    <string name="lens_settings_download_suffix">%s (downloaden)</string>
+    <string name="lens_models_downloaded">Taalmodellen gedownload</string>
+    <string name="lens_models_download_failed">Kon taalmodel niet downloaden: %s</string>
 </resources>

@@ -20,7 +20,12 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.preference.PreferenceManager;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /** Preference keys and accessors for the TranslateBoard additions. */
 public final class TranslateBoardSettings {
@@ -47,12 +52,24 @@ public final class TranslateBoardSettings {
     public static final String DEFAULT_LIBRE_URL = "https://libretranslate.com";
     public static final String AUTO = "auto";
 
-    /** Language codes offered for translation (ISO 639-1). */
+    /**
+     * Language codes offered for translation (BCP 47; what Google Translate supports, e.g.
+     * "fy" Frisian). Other services support fewer and report an error for the rest.
+     */
     public static final String[] LANGUAGES = {
-        "nl", "en", "de", "fr", "es", "it", "pt", "pl", "tr", "ar", "zh", "ja", "ko", "ru",
-        "uk", "sv", "da", "no", "fi", "el", "cs", "sk", "hu", "ro", "bg", "hr", "id", "hi",
-        "he", "th", "vi", "fa",
+        "af", "sq", "am", "ar", "hy", "as", "ay", "az", "bm", "eu", "be", "bn", "bho", "bs", "bg",
+        "ca", "ceb", "ny", "zh", "zh-TW", "co", "hr", "cs", "da", "dv", "doi", "nl", "en", "eo",
+        "et", "ee", "fil", "fi", "fr", "fy", "gl", "ka", "de", "el", "gn", "gu", "ht", "ha", "haw",
+        "he", "hi", "hmn", "hu", "is", "ig", "ilo", "id", "ga", "it", "ja", "jv", "kn", "kk", "km",
+        "rw", "gom", "ko", "kri", "ku", "ckb", "ky", "lo", "la", "lv", "ln", "lt", "lg", "lb",
+        "mk", "mai", "mg", "ms", "ml", "mt", "mi", "mr", "lus", "mn", "my", "ne", "no", "or", "om",
+        "ps", "fa", "pl", "pt", "pa", "qu", "ro", "ru", "sm", "sa", "gd", "nso", "sr", "st", "sn",
+        "sd", "si", "sk", "sl", "so", "es", "su", "sw", "sv", "tg", "ta", "tt", "te", "th", "ti",
+        "ts", "tr", "tk", "ak", "uk", "ur", "ug", "uz", "vi", "cy", "xh", "yi", "yo", "zu",
     };
+
+    private static final String PREF_RECENT_LANGS = "tb_recent_langs";
+    private static final int MAX_RECENT = 6;
 
     private TranslateBoardSettings() {}
 
@@ -104,12 +121,65 @@ public final class TranslateBoardSettings {
         return (v == null || v.trim().isEmpty()) ? def : v.trim();
     }
 
-    /** Human readable language name in the user's language, e.g. "Nederlands". */
+    /** Human readable language name in the user's language, e.g. "Nederlands", "Fries". */
     public static String displayName(final String code) {
         if (AUTO.equals(code)) return null;
-        final Locale locale = Locale.forLanguageTag(code);
-        final String name = locale.getDisplayLanguage(Locale.getDefault());
-        if (name.isEmpty()) return code;
+        final String c = normalize(code);
+        final Locale locale = Locale.forLanguageTag(c);
+        // With a region or script (zh-TW, mni-Mtei) show it too.
+        String name = c.indexOf('-') > 0 ? locale.getDisplayName(Locale.getDefault())
+                : locale.getDisplayLanguage(Locale.getDefault());
+        if (name.isEmpty() || name.equalsIgnoreCase(c)) return c;
         return name.substring(0, 1).toUpperCase(Locale.getDefault()) + name.substring(1);
+    }
+
+    /** Maps codes some services return (old or service-specific) to ours. */
+    public static String normalize(final String code) {
+        if (code == null) return null;
+        switch (code) {
+            case "iw": return "he";
+            case "jw": return "jv";
+            case "tl": return "fil";
+            case "zh-CN": return "zh";
+            default: return code;
+        }
+    }
+
+    /** All languages, sorted by name in the user's language. */
+    public static List<String> sortedLanguages() {
+        final List<String> out = new ArrayList<>(Arrays.asList(LANGUAGES));
+        final java.text.Collator collator = java.text.Collator.getInstance(Locale.getDefault());
+        final Map<String, String> names = new HashMap<>();
+        for (final String c : out) names.put(c, displayName(c));
+        out.sort((a, b) -> collator.compare(names.get(a), names.get(b)));
+        return out;
+    }
+
+    /** Recently chosen languages, most recent first. */
+    public static List<String> recentLanguages(final Context context) {
+        final String v = prefs(context).getString(PREF_RECENT_LANGS, "");
+        final List<String> out = new ArrayList<>();
+        for (final String c : v.split(",")) {
+            if (!c.isEmpty() && Arrays.asList(LANGUAGES).contains(c)) out.add(c);
+        }
+        return out;
+    }
+
+    public static void noteLanguageUsed(final Context context, final String code) {
+        if (code == null || AUTO.equals(code)) return;
+        final List<String> recent = recentLanguages(context);
+        recent.remove(code);
+        recent.add(0, code);
+        while (recent.size() > MAX_RECENT) recent.remove(recent.size() - 1);
+        prefs(context).edit().putString(PREF_RECENT_LANGS, String.join(",", recent)).apply();
+    }
+
+    /** Recent languages first, then all others by name. */
+    public static List<String> languagesForPicker(final Context context) {
+        final List<String> out = new ArrayList<>(recentLanguages(context));
+        for (final String c : sortedLanguages()) {
+            if (!out.contains(c)) out.add(c);
+        }
+        return out;
     }
 }

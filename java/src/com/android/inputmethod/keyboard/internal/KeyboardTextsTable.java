@@ -2956,6 +2956,10 @@ public final class KeyboardTextsTable {
         /* morekeys_y */ "\u0133",
     };
 
+    /* Locale fy: Western Frisian (TranslateBoard). Same accented letters as Dutch
+       (â ê ô û ú é ...). A copy, so the reverse lookup stays unique. */
+    private static final String[] TEXTS_fy = TEXTS_nl.clone();
+
     /* Locale pl: Polish */
     private static final String[] TEXTS_pl = {
         // U+0105: "ą" LATIN SMALL LETTER A WITH OGONEK
@@ -4157,6 +4161,7 @@ public final class KeyboardTextsTable {
         "nb"     , TEXTS_nb,    /*  11/ 55 Norwegian Bokmål */
         "ne_NP"  , TEXTS_ne_NP, /*  27/ 60 Nepali (Nepal) */
         "nl"     , TEXTS_nl,    /*   9/ 13 Dutch */
+        "fy"     , TEXTS_fy,    /* TranslateBoard: Western Frisian */
         "pl"     , TEXTS_pl,    /*  10/ 17 Polish */
         "pt"     , TEXTS_pt,    /*   6/  8 Portuguese */
         "rm"     , TEXTS_rm,    /*   1/  2 Raeto-Romance */

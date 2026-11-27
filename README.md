@@ -24,6 +24,16 @@ De rest is het ongewijzigde GrapheneOS-toetsenbord (zelfde lay-outs, woordenboek
 Het app-ID is `app.translateboard.keyboard`, dus hij staat los van het systeemtoetsenbord van
 GrapheneOS; dat blijft gewoon bestaan.
 
+## Talen
+
+* **Vertalen:** ruim 130 talen (wat Google Translate ondersteunt), waaronder **Fries**. In de
+  taalkiezer staan je laatst gebruikte talen bovenaan. Andere vertaaldiensten (DeepL,
+  LibreTranslate) ondersteunen minder talen en geven anders een foutmelding.
+* **Typen in het Fries:** zet *Fries* aan onder *Instellingen → Talen* van TranslateBoard. QWERTY
+  met dezelfde lange-druk-letters als Nederlands (â, ê, ô, û, ú, é …) en de euro; er is nog geen
+  Fries woordenboek, dus geen woordsuggesties.
+* **Emoji zoeken:** 12 talen (CLDR), o.a. Nederlands en Engels.
+
 ## Gebruik
 
 | Functie | Hoe |
@@ -81,9 +91,10 @@ delen met **Tekst in afbeelding vertalen**.
 
 De tekstherkenning (Tesseract, open source) gebeurt op je telefoon en de schermafbeelding
 wordt niet bewaard; alleen de tekst die jij kiest gaat naar de vertaaldienst. Welke talen
-herkend worden kies je in de instellingen (*Scherm vertalen: talen herkennen*): o.a.
-Nederlands, Engels, Duits, Frans, Spaans, Italiaans, Portugees, Pools, Turks, Russisch,
-Oekraïens, Grieks, Arabisch, Chinees, Japans en Koreaans. Meer talen is trager.
+herkend worden kies je in de instellingen (*Scherm vertalen: talen herkennen*). 16 talen zitten
+in de app (o.a. Nederlands, Engels, Duits, Frans, Spaans, Turks, Russisch, Arabisch, Chinees,
+Japans, Koreaans); ruim 60 andere, zoals **Fries**, worden gedownload (1–6 MB per taal, van
+GitHub/tessdata_fast) zodra je ze aanzet. Meer talen tegelijk is trager.
 
 De laatste versie zonder schermvertaling (kleiner, 23 MB) staat in [`release/`](release/).
 

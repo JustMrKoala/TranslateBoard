@@ -3,6 +3,7 @@ package com.android.inputmethod.latin.translateboard.lens;
 import com.android.inputmethod.latin.R;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
 import android.content.Context;
 import android.content.Intent;
 import android.media.projection.MediaProjectionConfig;
@@ -12,7 +13,6 @@ import android.os.Bundle;
 import android.util.Log;
 import android.widget.Toast;
 
-import java.io.File;
 
 /**
  * Invisible activity: asks for permission to capture the screen, lets {@link LensService}
@@ -40,6 +40,8 @@ public final class CaptureActivity extends Activity implements ScreenGrabber.Cal
         super.onCreate(savedInstanceState);
         if (savedInstanceState != null) return;
         mStartBubble = getIntent().getBooleanExtra(EXTRA_START_BUBBLE, false);
+        // Load the OCR models while the user confirms the screen capture.
+        if (!mStartBubble) TesseractOcr.getInstance(this).prewarm();
         if (LensService.hasSession()) {
             // Permission already given (floating button on, or a result screen open).
             if (mStartBubble) {
@@ -87,9 +89,9 @@ public final class CaptureActivity extends Activity implements ScreenGrabber.Cal
     }
 
     @Override
-    public void onCaptured(final File png) {
+    public void onCaptured(final Bitmap png) {
         LensService.sListener = null;
-        startActivity(ResultActivity.forFile(this, png));
+        startActivity(ResultActivity.forBitmap(this, png));
         finishQuietly();
     }
 

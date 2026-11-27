@@ -33,7 +33,7 @@ public final class TranslateBoardSettingsFragment extends SubScreenFragment {
 
         final ListPreference target =
                 (ListPreference) findPreference(TranslateBoardSettings.PREF_TARGET_LANG);
-        final String[] codes = TranslateBoardSettings.LANGUAGES;
+        final String[] codes = TranslateBoardSettings.sortedLanguages().toArray(new String[0]);
         final String[] names = new String[codes.length];
         for (int i = 0; i < codes.length; i++) {
             names[i] = TranslateBoardSettings.displayName(codes[i]);
@@ -55,8 +55,11 @@ public final class TranslateBoardSettingsFragment extends SubScreenFragment {
                 com.android.inputmethod.latin.translateboard.lens.LensSettings.LANGUAGES;
         final String[] ocrNames = new String[ocrCodes.length];
         for (int i = 0; i < ocrCodes.length; i++) {
-            ocrNames[i] = com.android.inputmethod.latin.translateboard.lens.LensSettings
+            final String name = com.android.inputmethod.latin.translateboard.lens.LensSettings
                     .displayName(ocrCodes[i]);
+            ocrNames[i] = com.android.inputmethod.latin.translateboard.lens.OcrModels
+                    .isAvailable(getActivity(), ocrCodes[i])
+                    ? name : getString(R.string.lens_settings_download_suffix, name);
         }
         ocr.setEntries(ocrNames);
         ocr.setEntryValues(ocrCodes);
@@ -77,6 +80,12 @@ public final class TranslateBoardSettingsFragment extends SubScreenFragment {
 
     @Override
     public void onSharedPreferenceChanged(final SharedPreferences prefs, final String key) {
+        if (com.android.inputmethod.latin.translateboard.lens.LensSettings.PREF_OCR_LANGUAGES
+                .equals(key)) {
+            // Download newly chosen languages now, not when the screen is translated.
+            com.android.inputmethod.latin.translateboard.lens.OcrModels.downloadInBackground(
+                    getActivity());
+        }
         if (TranslateBoardSettings.PREF_CACHE.equals(key)) {
             com.android.inputmethod.latin.translateboard.TranslationCache
                     .getInstance(getActivity()).onSettingChanged();

@@ -82,7 +82,7 @@ public final class TranslateBoardBar extends LinearLayout implements View.OnClic
     private static final int PICKER_TARGET = 2;
 
     private static final int MAX_EMOJI_RESULTS = 80;
-    private static final long TRANSLATE_DEBOUNCE_MS = 450;
+    private static final long TRANSLATE_DEBOUNCE_MS = 300;
     private static final int MAX_FIELD_CHARS = 5000;
 
     private Host mHost;
@@ -702,7 +702,8 @@ public final class TranslateBoardBar extends LinearLayout implements View.OnClic
         if (source) {
             addLanguageChip(TranslateBoardSettings.AUTO, true);
         }
-        for (final String code : TranslateBoardSettings.LANGUAGES) {
+        // Recently used languages first, then all others by name.
+        for (final String code : TranslateBoardSettings.languagesForPicker(getContext())) {
             addLanguageChip(code, source);
         }
     }
@@ -713,6 +714,7 @@ public final class TranslateBoardBar extends LinearLayout implements View.OnClic
                 ? getContext().getString(R.string.tb_auto) : TranslateBoardSettings.displayName(code);
         final TextView chip = addChip(name, v -> {
             mPicker = PICKER_NONE;
+            TranslateBoardSettings.noteLanguageUsed(getContext(), code);
             if (source) {
                 setLanguages(code, code.equals(mTarget) ? mSource : mTarget);
             } else {

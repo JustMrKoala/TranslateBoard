@@ -4,6 +4,7 @@ import com.android.inputmethod.latin.R;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.graphics.Bitmap;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -30,7 +31,6 @@ import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.Toast;
 
-import java.io.File;
 
 /**
  * Holds the screen capture permission (Android requires a foreground service of type
@@ -141,7 +141,7 @@ public final class LensService extends Service {
         } else {
             capture(SETTLE_AFTER_CONSENT_MS, new ScreenGrabber.Callback() {
                 @Override
-                public void onCaptured(final File png) {
+                public void onCaptured(final Bitmap png) {
                     final ScreenGrabber.Callback l = sListener;
                     sListener = null;
                     mHandler.postDelayed(mStopIfUnused, RESULT_OPEN_TIMEOUT_MS);
@@ -194,7 +194,7 @@ public final class LensService extends Service {
         setBubbleVisible(false);
         mGrabber.grab(settleMs, new ScreenGrabber.Callback() {
             @Override
-            public void onCaptured(final File png) {
+            public void onCaptured(final Bitmap png) {
                 mCapturing = false;
                 cb.onCaptured(png);
             }
@@ -341,9 +341,9 @@ public final class LensService extends Service {
     private void captureFromBubble() {
         capture(SETTLE_AFTER_BUBBLE_MS, new ScreenGrabber.Callback() {
             @Override
-            public void onCaptured(final File png) {
+            public void onCaptured(final Bitmap png) {
                 // Allowed from the background: the app may draw over other apps.
-                startActivity(ResultActivity.forFile(LensService.this, png));
+                startActivity(ResultActivity.forBitmap(LensService.this, png));
             }
 
             @Override

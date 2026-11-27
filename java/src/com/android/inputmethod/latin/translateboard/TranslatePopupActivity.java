@@ -81,7 +81,8 @@ public final class TranslatePopupActivity extends Activity {
     }
 
     private void setUpTargetSpinner() {
-        final String[] codes = TranslateBoardSettings.LANGUAGES;
+        final String[] codes = TranslateBoardSettings.languagesForPicker(this)
+                .toArray(new String[0]);
         final String[] names = new String[codes.length];
         int selected = 0;
         for (int i = 0; i < codes.length; i++) {
@@ -99,6 +100,7 @@ public final class TranslatePopupActivity extends Activity {
             public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
                 if (codes[pos].equals(mTarget)) return;
                 mTarget = codes[pos];
+                TranslateBoardSettings.noteLanguageUsed(TranslatePopupActivity.this, mTarget);
                 TranslateBoardSettings.setOwnLanguage(TranslatePopupActivity.this, mTarget);
                 translate();
             }

@@ -1,77 +1,99 @@
 package com.android.inputmethod.latin.translateboard.lens;
 
-import com.android.inputmethod.latin.R;
-
+import android.content.ComponentCallbacks2;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
 import android.graphics.Rect;
+import android.util.Log;
 
 import com.googlecode.tesseract.android.ResultIterator;
 import com.googlecode.tesseract.android.TessBaseAPI;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
-/** On-device OCR with Tesseract (models bundled in assets/tessdata). */
+/**
+ * On-device OCR with Tesseract. One instance per process: the models stay loaded between uses
+ * (loading them is the slowest part), and {@link #prewarm} loads them while the user is still
+ * confirming the screen capture.
+ */
 public final class TesseractOcr implements OcrEngine {
+    private static final String TAG = "TesseractOcr";
+    private static TesseractOcr sInstance;
+
     private final Context mContext;
-    private volatile TessBaseAPI mApi;
+    private final ExecutorService mWarmup = Executors.newSingleThreadExecutor();
+    private TessBaseAPI mApi;
+    private String mApiLanguages;
+    private volatile boolean mRunning;
 
-    public TesseractOcr(final Context context) {
-        mContext = context.getApplicationContext();
+    public static synchronized TesseractOcr getInstance(final Context context) {
+        if (sInstance == null) sInstance = new TesseractOcr(context.getApplicationContext());
+        return sInstance;
     }
 
-    /** Copies the models out of the APK once; Tesseract needs real files. */
-    private File installModels(final List<String> languages) throws IOException {
-        final File base = new File(mContext.getFilesDir(), "ocr");
-        final File dir = new File(base, "tessdata");
-        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("mkdir " + dir);
-        final long apkTime = apkUpdateTime();
-        for (final String lang : languages) {
-            final File f = new File(dir, lang + ".traineddata");
-            if (f.length() > 0 && f.lastModified() >= apkTime) continue;
-            final File tmp = new File(dir, lang + ".tmp");
-            try (InputStream in = mContext.getAssets().open("tessdata/" + lang + ".traineddata");
-                 OutputStream out = new FileOutputStream(tmp)) {
-                final byte[] buf = new byte[64 * 1024];
-                int n;
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+    private TesseractOcr(final Context context) {
+        mContext = context;
+        // Free the models when the system needs memory; they are loaded again when needed.
+        mContext.registerComponentCallbacks(new ComponentCallbacks2() {
+            @Override
+            public void onTrimMemory(final int level) {
+                if (level >= TRIM_MEMORY_BACKGROUND) release();
             }
-            if (!tmp.renameTo(f)) throw new IOException("rename " + f);
-        }
-        return base;
+
+            @Override
+            public void onConfigurationChanged(final Configuration c) {}
+
+            @Override
+            public void onLowMemory() {
+                release();
+            }
+        });
     }
 
-    private long apkUpdateTime() {
-        try {
-            return mContext.getPackageManager()
-                    .getPackageInfo(mContext.getPackageName(), 0).lastUpdateTime;
-        } catch (Exception e) {
-            return 0;
+    /** Loads the models for the chosen languages in the background. */
+    public void prewarm() {
+        final List<String> languages = LensSettings.languages(mContext);
+        mWarmup.execute(() -> {
+            try {
+                api(languages);
+            } catch (Exception e) {
+                Log.w(TAG, "prewarm", e);
+            }
+        });
+    }
+
+    /** A ready TessBaseAPI for these languages (re-used when they did not change). */
+    private synchronized TessBaseAPI api(final List<String> languages) throws Exception {
+        final String langs = String.join("+", languages);
+        if (mApi != null && langs.equals(mApiLanguages)) return mApi;
+        releaseLocked();
+        final File base = OcrModels.install(mContext, languages);
+        final TessBaseAPI api = new TessBaseAPI();
+        if (!api.init(base.getAbsolutePath(), langs, TessBaseAPI.OEM_LSTM_ONLY)) {
+            api.recycle();
+            throw new IllegalStateException("Tesseract init failed (" + langs + ")");
         }
+        api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO);
+        mApi = api;
+        mApiLanguages = langs;
+        return api;
     }
 
     @Override
-    public List<TextBlock> recognize(final Bitmap image, final List<String> languages)
+    public synchronized List<TextBlock> recognize(final Bitmap image, final List<String> languages)
             throws Exception {
-        final File base = installModels(languages);
-        final TessBaseAPI api = new TessBaseAPI();
-        mApi = api;
+        final TessBaseAPI api = api(languages);
+        mRunning = true;
         try {
-            if (!api.init(base.getAbsolutePath(), String.join("+", languages),
-                    TessBaseAPI.OEM_LSTM_ONLY)) {
-                throw new IllegalStateException("Tesseract init failed");
-            }
-            api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO);
             api.setImage(prepare(image));
             api.getUTF8Text();
             final List<TextBlock> out = new ArrayList<>();
@@ -92,15 +114,31 @@ public final class TesseractOcr implements OcrEngine {
             it.delete();
             return BlockMerger.finish(out);
         } finally {
-            mApi = null;
-            api.recycle();
+            mRunning = false;
+            // Drop the image and results, keep the loaded models.
+            api.clear();
         }
     }
 
     @Override
     public void cancel() {
         final TessBaseAPI api = mApi;
-        if (api != null) api.stop();
+        if (api != null && mRunning) api.stop();
+    }
+
+    private void release() {
+        if (mRunning) return;
+        synchronized (this) {
+            releaseLocked();
+        }
+    }
+
+    private void releaseLocked() {
+        if (mApi != null) {
+            mApi.recycle();
+            mApi = null;
+            mApiLanguages = null;
+        }
     }
 
     /** Grayscale, and dark-mode screenshots inverted to dark text on a light background. */

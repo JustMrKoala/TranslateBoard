@@ -168,10 +168,14 @@ public final class Translator {
     }
 
     // --- Google Translate (public "gtx" web endpoint, no key) ---
-    private static String googleCode(final String code) {
-        if ("zh".equals(code)) return "zh-CN";
-        if ("he".equals(code)) return "iw";
-        return code;
+    static String googleCode(final String code) {
+        switch (code) {
+            case "zh": return "zh-CN";
+            case "he": return "iw";
+            case "jv": return "jw";
+            case "fil": return "tl";
+            default: return code;
+        }
     }
 
     private String[] google(final String text, final String source, final String target)
@@ -188,7 +192,7 @@ public final class Translator {
             if (s != null && !s.isNull(0)) sb.append(s.getString(0));
         }
         final String detected = root.length() > 2 ? root.optString(2, null) : null;
-        return new String[] { sb.toString(), detected };
+        return new String[] { sb.toString(), TranslateBoardSettings.normalize(detected) };
     }
 
     // --- Lingva (privacy front end for Google Translate) ---

@@ -125,6 +125,7 @@
         <!-- The screenshot with the recognized text; also "Share → Translate text in image". -->
         <activity android:name=".translateboard.lens.ResultActivity"
              android:theme="@style/TbLensFullscreen"
+             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
              android:label="@string/lens_share_label"
              android:excludeFromRecents="true"
              android:taskAffinity="app.translateboard.keyboard.lens.result"

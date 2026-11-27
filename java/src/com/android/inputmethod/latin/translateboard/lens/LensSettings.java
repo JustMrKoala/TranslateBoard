@@ -4,6 +4,7 @@ import android.content.Context;
 import android.preference.PreferenceManager;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -13,20 +14,42 @@ import java.util.Set;
 public final class LensSettings {
     public static final String PREF_OCR_LANGUAGES = "tb_ocr_languages";
 
-    /** Bundled Tesseract models (see build.gradle). */
-    public static final String[] LANGUAGES = {
+    /** Tesseract models inside the APK (see build.gradle). */
+    public static final String[] BUNDLED = {
         "eng", "nld", "deu", "fra", "spa", "ita", "por", "pol", "tur", "rus", "ukr", "ell",
         "ara", "chi_sim", "jpn", "kor",
     };
 
+    /** Downloaded from tessdata_fast when the user turns them on. */
+    public static final String[] DOWNLOADABLE = {
+        "fry", "afr", "sqi", "amh", "hye", "aze", "eus", "bel", "ben", "bos", "bul", "cat",
+        "chi_tra", "hrv", "ces", "dan", "est", "fil", "fin", "glg", "kat", "guj", "heb", "hin",
+        "hun", "isl", "ind", "gle", "kan", "kaz", "khm", "lao", "lav", "lit", "ltz", "mkd",
+        "msa", "mal", "mlt", "mar", "mya", "nep", "nor", "fas", "pan", "ron", "srp", "sin",
+        "slk", "slv", "swa", "swe", "tam", "tel", "tha", "urd", "uzb", "vie", "cym", "yor",
+    };
+
+    /** All languages that can be recognized. */
+    public static final String[] LANGUAGES = concat(BUNDLED, DOWNLOADABLE);
+
     private LensSettings() {}
 
-    /** ISO 639-1 language code for a Tesseract code, e.g. "nld" → "nl". */
+    private static String[] concat(final String[] a, final String[] b) {
+        final String[] out = Arrays.copyOf(a, a.length + b.length);
+        System.arraycopy(b, 0, out, a.length, b.length);
+        return out;
+    }
+
+    public static boolean isBundled(final String tess) {
+        return Arrays.asList(BUNDLED).contains(tess);
+    }
+
+    /** BCP 47 tag for a Tesseract code, e.g. "nld" → "nl", "fry" → "fy". */
     public static String localeCode(final String tess) {
         switch (tess) {
-            case "chi_sim": return "zh";
-            case "ell": return "el";
-            case "nld": return "nl";
+            case "chi_sim": return "zh-Hans";
+            case "chi_tra": return "zh-Hant";
+            case "fil": return "fil";
             default:
                 for (final String iso : Locale.getISOLanguages()) {
                     try {
@@ -39,7 +62,9 @@ public final class LensSettings {
     }
 
     public static String displayName(final String tess) {
-        final String name = new Locale(localeCode(tess)).getDisplayLanguage();
+        final String tag = localeCode(tess);
+        final Locale l = Locale.forLanguageTag(tag);
+        final String name = tag.indexOf('-') > 0 ? l.getDisplayName() : l.getDisplayLanguage();
         if (name.isEmpty()) return tess;
         return name.substring(0, 1).toUpperCase(Locale.getDefault()) + name.substring(1);
     }
@@ -49,7 +74,7 @@ public final class LensSettings {
         final Set<String> out = new LinkedHashSet<>();
         out.add("eng");
         final String own = Locale.getDefault().getLanguage();
-        for (final String l : LANGUAGES) {
+        for (final String l : BUNDLED) {
             if (localeCode(l).equals(own)) out.add(l);
         }
         return out;
