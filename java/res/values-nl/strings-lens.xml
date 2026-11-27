@@ -17,4 +17,12 @@
     <string name="lens_copied">Gekopieerd</string>
     <string name="lens_settings_languages">Scherm vertalen: talen herkennen</string>
     <string name="lens_settings_languages_summary">Tekstherkenning gebeurt op je telefoon. Meer talen maakt het trager.</string>
+<string name="lens_bubble_turn_on">Zwevende vertaalknop aanzetten</string>
+    <string name="lens_bubble_turn_off">Zwevende vertaalknop uitzetten</string>
+    <string name="lens_bubble_on">Zwevende knop aan: scroll verder en tik erop om opnieuw te vertalen</string>
+    <string name="lens_bubble_off">Zwevende knop uit</string>
+    <string name="lens_overlay_permission">Sta „Weergeven boven andere apps” toe voor TranslateBoard en kom dan terug.</string>
+    <string name="lens_bubble_notification">Zwevende vertaalknop staat aan</string>
+    <string name="lens_bubble_notification_text">Tik op de knop op je scherm om het te vertalen.</string>
+    <string name="lens_bubble_stop">Uitzetten</string>
 </resources>

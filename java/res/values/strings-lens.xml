@@ -18,4 +18,12 @@
     <string name="lens_copied">Copied</string>
     <string name="lens_settings_languages">Screen translation: languages to recognize</string>
     <string name="lens_settings_languages_summary">Text recognition runs on your phone. More languages make it slower.</string>
+<string name="lens_bubble_turn_on">Turn on floating translate button</string>
+    <string name="lens_bubble_turn_off">Turn off floating translate button</string>
+    <string name="lens_bubble_on">Floating button on: scroll on and tap it to translate again</string>
+    <string name="lens_bubble_off">Floating button off</string>
+    <string name="lens_overlay_permission">Allow “Display over other apps” for TranslateBoard, then come back.</string>
+    <string name="lens_bubble_notification">Floating translate button is on</string>
+    <string name="lens_bubble_notification_text">Tap the button on your screen to translate it.</string>
+    <string name="lens_bubble_stop">Turn off</string>
 </resources>

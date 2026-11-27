@@ -22,16 +22,34 @@ import java.io.File;
 public final class CaptureActivity extends Activity implements ScreenGrabber.Callback {
     private static final String TAG = "LensCapture";
     private static final int REQUEST_CAPTURE = 1;
+    /** Only turn on the floating button (asking for permission if needed). */
+    static final String EXTRA_START_BUBBLE = "start_bubble";
+    private boolean mStartBubble;
 
     public static Intent intent(final Context c) {
         return new Intent(c, CaptureActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
     }
 
+    static Intent startBubbleIntent(final Context c) {
+        return intent(c).putExtra(EXTRA_START_BUBBLE, true);
+    }
+
     @Override
     protected void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (savedInstanceState != null) return;
+        mStartBubble = getIntent().getBooleanExtra(EXTRA_START_BUBBLE, false);
+        if (LensService.hasSession()) {
+            // Permission already given (floating button on, or a result screen open).
+            if (mStartBubble) {
+                LensService.sInstance.setBubbleEnabled(true);
+                finishQuietly();
+            } else {
+                LensService.sInstance.capture(LensService.SETTLE_AFTER_CONSENT_MS, this);
+            }
+            return;
+        }
         try {
             final MediaProjectionManager mpm = getSystemService(MediaProjectionManager.class);
             final Intent consent = Build.VERSION.SDK_INT >= 34
@@ -56,8 +74,13 @@ public final class CaptureActivity extends Activity implements ScreenGrabber.Cal
             return;
         }
         try {
+            if (mStartBubble) {
+                startForegroundService(LensService.startIntent(this, resultCode, data, true));
+                finishQuietly();
+                return;
+            }
             LensService.sListener = this;
-            startForegroundService(LensService.startIntent(this, resultCode, data));
+            startForegroundService(LensService.startIntent(this, resultCode, data, false));
         } catch (RuntimeException e) {
             onFailed(String.valueOf(e.getMessage()));
         }

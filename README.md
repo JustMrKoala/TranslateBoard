@@ -67,6 +67,13 @@ Voor tekst die je niet kunt selecteren, zoals berichten in WhatsApp of tekst in 
 3. De tekst op het scherm wordt herkend en gemarkeerd. Tik op het bericht (of meerdere) en
    daarna op **Vertalen**; zonder selectie vertaalt **Alles vertalen** de hele pagina.
 
+**Meer vertalen dan op één scherm past:** tik in dat scherm linksonder op het
+venster-icoon om de **zwevende vertaalknop** aan te zetten (eenmalig: toestemming *Weergeven
+boven andere apps*). Die knop is even groot als het vertaalicoon in de suggestiebalk en blijft
+bovenop je apps staan (versleepbaar). Scroll verder en tik erop: het scherm wordt meteen
+opnieuw gelezen, zonder nieuwe toestemmingsvraag. Uitzetten met hetzelfde icoon of via de
+melding; zolang de knop aan staat toont Android het schermdelen-icoon in de statusbalk.
+
 Er is ook een snelle-instellingentegel **Scherm vertalen**, en je kunt een screenshot of foto
 delen met **Tekst in afbeelding vertalen**.
 

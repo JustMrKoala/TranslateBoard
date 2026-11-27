@@ -43,6 +43,9 @@ public final class ResultActivity extends Activity implements ScreenshotView.Lis
     private View mProgress;
     private Button mTranslate;
     private Button mCopy;
+    private android.widget.ImageButton mBubbleToggle;
+    /** Waiting for "display over other apps" to turn on the floating button. */
+    private boolean mWaitingForOverlayPermission;
 
     static Intent forFile(final Context c, final File png) {
         return new Intent(c, ResultActivity.class).putExtra(EXTRA_FILE, png.getAbsolutePath())
@@ -59,6 +62,7 @@ public final class ResultActivity extends Activity implements ScreenshotView.Lis
     @Override
     protected void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        LensService.onResultOpened();
         setContentView(R.layout.lens_activity_result);
         hideSystemBars();
         mView = findViewById(R.id.lens_screenshot);
@@ -70,6 +74,9 @@ public final class ResultActivity extends Activity implements ScreenshotView.Lis
         findViewById(R.id.lens_close).setOnClickListener(v -> finish());
         mTranslate.setOnClickListener(v -> translate());
         mCopy.setOnClickListener(v -> copy());
+        mBubbleToggle = findViewById(R.id.lens_bubble_toggle);
+        mBubbleToggle.setOnClickListener(v -> toggleBubble());
+        updateBubbleToggle();
         mEngine = sEngineOverride != null ? sEngineOverride : new TesseractOcr(this);
 
         final Bitmap bitmap = load(getIntent());
@@ -193,8 +200,70 @@ public final class ResultActivity extends Activity implements ScreenshotView.Lis
         }
     }
 
+    // ---------------------------------------------------------------------------------------
+    // Floating button
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (mWaitingForOverlayPermission && android.provider.Settings.canDrawOverlays(this)) {
+            mWaitingForOverlayPermission = false;
+            enableBubble();
+        }
+        updateBubbleToggle();
+    }
+
+    @Override
+    public void onWindowFocusChanged(final boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            hideSystemBars();
+            updateBubbleToggle();
+        }
+    }
+
+    void updateBubbleToggle() {
+        if (mBubbleToggle == null) return;
+        final boolean on = LensService.isBubbleEnabled();
+        mBubbleToggle.setSelected(on);
+        mBubbleToggle.setImageTintList(android.content.res.ColorStateList.valueOf(
+                getColor(on ? R.color.lens_box_stroke : android.R.color.white)));
+        mBubbleToggle.setContentDescription(getString(on ? R.string.lens_bubble_turn_off
+                : R.string.lens_bubble_turn_on));
+    }
+
+    private void toggleBubble() {
+        if (LensService.isBubbleEnabled()) {
+            LensService.sInstance.setBubbleEnabled(false);
+            Toast.makeText(this, R.string.lens_bubble_off, Toast.LENGTH_SHORT).show();
+            updateBubbleToggle();
+            return;
+        }
+        if (!android.provider.Settings.canDrawOverlays(this)) {
+            mWaitingForOverlayPermission = true;
+            Toast.makeText(this, R.string.lens_overlay_permission, Toast.LENGTH_LONG).show();
+            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        enableBubble();
+    }
+
+    private void enableBubble() {
+        if (LensService.hasSession()) {
+            LensService.sInstance.setBubbleEnabled(true);
+        } else {
+            // E.g. a shared image: ask for screen capture permission first.
+            startActivity(CaptureActivity.startBubbleIntent(this));
+        }
+        Toast.makeText(this, R.string.lens_bubble_on, Toast.LENGTH_LONG).show();
+        mMain.postDelayed(this::updateBubbleToggle, 500);
+        updateBubbleToggle();
+    }
+
     @Override
     protected void onDestroy() {
+        LensService.onResultClosed();
         mEngine.cancel();
         mExecutor.shutdownNow();
         super.onDestroy();

@@ -4,4 +4,7 @@
     <color name="lens_box_fill">#3326A69A</color>
     <color name="lens_box_selected_fill">#8026A69A</color>
     <color name="lens_bar_bg">#E6202124</color>
+    <!-- Floating button: looks like the translate key in the suggestion strip. -->
+    <color name="lens_bubble_bg">#F2E8EAED</color>
+    <color name="lens_bubble_icon">#FF5F6368</color>
 </resources>

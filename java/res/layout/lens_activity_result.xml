@@ -40,6 +40,14 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:padding="4dp">
+        <!-- Floating translate button on/off. -->
+        <ImageButton
+            android:id="@+id/lens_bubble_toggle"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/lens_ic_bubble" />
         <Button
             android:id="@+id/lens_close"
             style="?android:attr/borderlessButtonStyle"

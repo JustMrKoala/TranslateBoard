@@ -173,4 +173,26 @@ public class ResultActivityTest {
             out.compress(Bitmap.CompressFormat.PNG, 100, os);
         }
     }
+
+    @Test
+    public void bubbleToggleAsksForOverlayPermissionFirst() throws Exception {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
+        final ResultActivity a = start();
+        a.findViewById(R.id.lens_bubble_toggle).performClick();
+        final Intent started = Shadows.shadowOf(a).getNextStartedActivity();
+        assertNotNull(started);
+        assertEquals(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                started.getAction());
+    }
+
+    @Test
+    public void bubbleToggleWithoutSessionAsksForCapturePermission() throws Exception {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
+        final ResultActivity a = start();
+        a.findViewById(R.id.lens_bubble_toggle).performClick();
+        final Intent started = Shadows.shadowOf(a).getNextStartedActivity();
+        assertNotNull(started);
+        assertEquals(CaptureActivity.class.getName(), started.getComponent().getClassName());
+        assertTrue(started.getBooleanExtra(CaptureActivity.EXTRA_START_BUBBLE, false));
+    }
 }
