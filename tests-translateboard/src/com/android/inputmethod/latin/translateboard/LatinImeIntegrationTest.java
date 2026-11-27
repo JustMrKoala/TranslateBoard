@@ -68,7 +68,17 @@ public class LatinImeIntegrationTest {
 
         final TranslateBoardBar bar = inputView.findViewById(R.id.tb_toolbar);
         assertNotNull(bar);
+        // Idle: no extra row, so the keyboard has the stock height; translate lives in the strip.
+        assertEquals(View.GONE, bar.getVisibility());
+        final View translateKey = inputView.findViewById(R.id.suggestions_strip_translate_key);
+        assertEquals(View.VISIBLE, translateKey.getVisibility());
+        translateKey.performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals(TranslateBoardBar.MODE_TRANSLATE, bar.getMode());
         assertEquals(View.VISIBLE, bar.getVisibility());
+        translateKey.performClick();
+        assertEquals(TranslateBoardBar.MODE_NONE, bar.getMode());
+        assertEquals(View.GONE, bar.getVisibility());
 
         // Emoji search key in the emoji palette switches back to letters and opens the search.
         ime.onCodeInput(Constants.CODE_EMOJI_SEARCH, Constants.NOT_A_COORDINATE,
@@ -120,5 +130,6 @@ public class LatinImeIntegrationTest {
         ime.onStartInputView(pw, false);
         ShadowLooper.idleMainLooper();
         assertEquals(View.GONE, bar.getVisibility());
+        assertEquals(View.GONE, translateKey.getVisibility());
     }
 }

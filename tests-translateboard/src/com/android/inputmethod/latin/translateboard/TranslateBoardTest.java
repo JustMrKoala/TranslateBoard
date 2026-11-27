@@ -163,8 +163,11 @@ public class TranslateBoardTest {
                 | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD;
         mBar.onStartInputView(ei);
         assertEquals(View.GONE, mBar.getVisibility());
+        assertEquals(false, mBar.isTranslateAvailable());
         mBar.onStartInputView(new EditorInfo());
-        assertEquals(View.VISIBLE, mBar.getVisibility());
+        // Idle, the bar takes no space; it only appears while translating or searching.
+        assertEquals(View.GONE, mBar.getVisibility());
+        assertEquals(true, mBar.isTranslateAvailable());
     }
 
     @Test

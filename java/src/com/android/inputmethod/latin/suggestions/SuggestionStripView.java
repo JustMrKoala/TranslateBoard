@@ -72,6 +72,9 @@ public final class SuggestionStripView extends RelativeLayout implements
 
     private final ViewGroup mSuggestionsStrip;
     private final ImageButton mVoiceKey;
+    // TranslateBoard
+    private final ImageButton mTranslateKey;
+    private boolean mTranslateAvailable;
     private final View mImportantNoticeStrip;
     MainKeyboardView mMainKeyboardView;
 
@@ -107,6 +110,8 @@ public final class SuggestionStripView extends RelativeLayout implements
 
         mSuggestionsStrip = (ViewGroup)findViewById(R.id.suggestions_strip);
         mVoiceKey = (ImageButton)findViewById(R.id.suggestions_strip_voice_key);
+        mTranslateKey = (ImageButton)findViewById(R.id.suggestions_strip_translate_key);
+        mTranslateKey.setOnClickListener(this);
         mImportantNoticeStrip = findViewById(R.id.important_notice_strip);
 
         for (int pos = 0; pos < SuggestedWords.MAX_SUGGESTIONS; pos++) {
@@ -156,6 +161,17 @@ public final class SuggestionStripView extends RelativeLayout implements
         keyboardAttr.recycle();
         mVoiceKey.setImageDrawable(iconVoice);
         mVoiceKey.setOnClickListener(this);
+        // TranslateBoard: long-press the voice key to translate when it takes the translate slot.
+        mVoiceKey.setOnLongClickListener(v -> {
+            if (!mTranslateAvailable) return false;
+            onClick(mTranslateKey);
+            return true;
+        });
+        final TypedArray wordAttr = context.obtainStyledAttributes(attrs,
+                R.styleable.SuggestionStripView, defStyle, R.style.SuggestionStripView);
+        mTranslateKey.setImageTintList(android.content.res.ColorStateList.valueOf(
+                wordAttr.getColor(R.styleable.SuggestionStripView_colorSuggested, Color.GRAY)));
+        wordAttr.recycle();
     }
 
     /**
@@ -188,6 +204,18 @@ public final class SuggestionStripView extends RelativeLayout implements
         setVisibility(visibility);
         final SettingsValues currentSettingsValues = Settings.getInstance().getCurrent();
         mVoiceKey.setVisibility(currentSettingsValues.mShowsVoiceInputKey ? VISIBLE : INVISIBLE);
+        updateTranslateKey();
+    }
+
+    /** TranslateBoard: whether the translate key should be offered for the current editor. */
+    public void setTranslateAvailable(final boolean available) {
+        mTranslateAvailable = available;
+        updateTranslateKey();
+    }
+
+    private void updateTranslateKey() {
+        mTranslateKey.setVisibility(mTranslateAvailable && mVoiceKey.getVisibility() != VISIBLE
+                ? VISIBLE : GONE);
     }
 
     public void setSuggestions(final SuggestedWords suggestedWords, final boolean isRtlLanguage) {
@@ -474,6 +502,12 @@ public final class SuggestionStripView extends RelativeLayout implements
                 Constants.CODE_UNSPECIFIED, this);
         if (view == mImportantNoticeStrip) {
             mListener.showImportantNoticeContents();
+            return;
+        }
+        if (view == mTranslateKey) {
+            mListener.onCodeInput(Constants.CODE_TRANSLATE,
+                    Constants.SUGGESTION_STRIP_COORDINATE, Constants.SUGGESTION_STRIP_COORDINATE,
+                    false /* isKeyRepeat */);
             return;
         }
         if (view == mVoiceKey) {

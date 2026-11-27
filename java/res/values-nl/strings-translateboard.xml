@@ -25,8 +25,8 @@
     <string name="tb_detected">herkend: %s</string>
 
     <string name="tb_settings_title">Vertalen &amp; emoji zoeken</string>
-    <string name="tb_settings_show_toolbar">Werkbalk tonen</string>
-    <string name="tb_settings_show_toolbar_summary">Vertaalknop boven de suggesties</string>
+    <string name="tb_settings_show_toolbar">Vertaalknop tonen</string>
+    <string name="tb_settings_show_toolbar_summary">Vertaalicoon rechts in de suggestiebalk (of lang drukken op de microfoon)</string>
     <string name="tb_settings_category_translation">Vertalen</string>
     <string name="tb_settings_provider">Vertaaldienst</string>
     <string name="tb_settings_provider_google">Google Translate (geen sleutel nodig)</string>

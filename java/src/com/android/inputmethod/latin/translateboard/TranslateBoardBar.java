@@ -182,7 +182,13 @@ public final class TranslateBoardBar extends LinearLayout implements View.OnClic
                 || editorInfo != null
                 && InputTypeUtils.isVisiblePasswordInputType(editorInfo.inputType);
         mEnabledForEditor = !password && TranslateBoardSettings.showToolbar(getContext());
-        setVisibility(mEnabledForEditor ? VISIBLE : GONE);
+        // The bar only takes space while it is in use, so the keyboard keeps the stock height.
+        setVisibility(GONE);
+    }
+
+    /** Whether the translate key should be offered for the current editor. */
+    public boolean isTranslateAvailable() {
+        return mEnabledForEditor;
     }
 
     public void onFinishInputView() {
@@ -212,10 +218,6 @@ public final class TranslateBoardBar extends LinearLayout implements View.OnClic
     }
 
     public void startEmojiSearch() {
-        if (!mEnabledForEditor) {
-            mEnabledForEditor = true;
-            setVisibility(VISIBLE);
-        }
         enterMode(MODE_EMOJI_SEARCH);
     }
 
@@ -241,6 +243,7 @@ public final class TranslateBoardBar extends LinearLayout implements View.OnClic
         mIdleGroup.setVisibility(GONE);
         mActiveGroup.setVisibility(VISIBLE);
         mResults.setVisibility(VISIBLE);
+        setVisibility(VISIBLE);
         mModeIcon.setImageResource(mode == MODE_TRANSLATE ? R.drawable.ic_tb_translate
                 : R.drawable.ic_tb_search);
         mLangGroup.setVisibility(mode == MODE_TRANSLATE ? VISIBLE : GONE);
@@ -256,8 +259,9 @@ public final class TranslateBoardBar extends LinearLayout implements View.OnClic
         mPicker = PICKER_NONE;
         mBuffer.setLength(0);
         clearTranslationState();
-        mIdleGroup.setVisibility(VISIBLE);
+        mIdleGroup.setVisibility(GONE);
         mActiveGroup.setVisibility(GONE);
+        setVisibility(GONE);
         if (mResults != null) {
             mResults.setVisibility(GONE);
             mResultsContainer.removeAllViews();

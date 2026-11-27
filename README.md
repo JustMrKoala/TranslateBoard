@@ -28,8 +28,8 @@ GrapheneOS; dat blijft gewoon bestaan.
 
 | Functie | Hoe |
 | --- | --- |
-| Emoji zoeken | Open het emoji-palet en tik op het **vergrootglas** (naast ABC), typ bijv. `hart`, `kat`, `pizza`. Tik op een emoji om in te voegen; Enter voegt de beste treffer in. ✕ sluit. |
-| Vertalen tijdens typen | Tik op **Vertalen**, typ je tekst. De vertaling verschijnt in de balk eronder; tik erop of druk Enter om in te voegen. |
+| Emoji zoeken | Open het emoji-palet en tik op het **vergrootglas** (linksboven), typ bijv. `hart`, `kat`, `pizza`. Tik op een emoji om in te voegen; Enter voegt de beste treffer in. ✕ sluit. |
+| Vertalen tijdens typen | Tik op het **vertaalicoon** rechts in de suggestiebalk (of houd de microfoonknop ingedrukt als die aan staat), typ je tekst. De vertaling verschijnt in de balk eronder; tik erop of druk Enter om in te voegen. |
 | Veld/selectie vertalen | In de vertaalmodus met lege invoer: **Tekst in veld vertalen** (of **Selectie vertalen**). |
 | Talen kiezen | Tik op de bron- (`Auto`) of doeltaal (`EN`) in de balk; ⇄ wisselt om. |
 
@@ -45,7 +45,8 @@ Instelbaar onder *TranslateBoard-instellingen → Vertalen & emoji zoeken*:
 * **DeepL** – eigen (gratis) API-sleutel
 
 Tekst wordt **alleen** verstuurd als je de vertaalfunctie gebruikt. In wachtwoordvelden is de
-werkbalk verborgen. Emoji zoeken werkt volledig offline. Wil je helemaal geen netwerk: trek op
+vertaalknop verborgen. Zolang je niet zoekt of vertaalt is het toetsenbord precies even hoog
+als het gewone GrapheneOS-toetsenbord. Emoji zoeken werkt volledig offline. Wil je helemaal geen netwerk: trek op
 GrapheneOS de *Netwerk*-toestemming van de app in (emoji zoeken blijft werken).
 
 ## Bouwen

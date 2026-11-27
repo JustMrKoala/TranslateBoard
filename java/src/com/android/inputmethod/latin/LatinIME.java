@@ -1035,6 +1035,10 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         super.onStartInputView(editorInfo, restarting);
         if (mTranslateBoardBar != null) {
             mTranslateBoardBar.onStartInputView(editorInfo);
+            if (mSuggestionStripView != null) {
+                mSuggestionStripView.setTranslateAvailable(
+                        mTranslateBoardBar.isTranslateAvailable());
+            }
         }
 
         mDictionaryFacilitator.onStartInput();
@@ -1589,6 +1593,17 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     @Override
     public void onCodeInput(final int codePoint, final int x, final int y,
             final boolean isKeyRepeat) {
+        if (codePoint == Constants.CODE_TRANSLATE) {
+            // TranslateBoard: translate key in the suggestion strip.
+            if (mTranslateBoardBar != null) {
+                if (mTranslateBoardBar.getMode() == TranslateBoardBar.MODE_TRANSLATE) {
+                    mTranslateBoardBar.exitMode();
+                } else {
+                    mTranslateBoardBar.startTranslate();
+                }
+            }
+            return;
+        }
         if (codePoint == Constants.CODE_EMOJI_SEARCH) {
             // TranslateBoard: search key in the emoji palette.
             onCodeInput(Constants.CODE_ALPHA_FROM_EMOJI, x, y, false /* isKeyRepeat */);

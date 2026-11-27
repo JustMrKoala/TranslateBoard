@@ -101,6 +101,19 @@
         android:src="@drawable/ic_clipboard_action"
         android:visibility="invisible"
         style="?attr/suggestionWordStyle" />
+    <!-- TranslateBoard: translate key, in the voice key's slot when that key is not shown. -->
+    <ImageButton
+        android:id="@+id/suggestions_strip_translate_key"
+        android:layout_width="@dimen/config_suggestions_strip_edge_key_width"
+        android:layout_height="fill_parent"
+        android:layout_alignParentEnd="true"
+        android:layout_alignParentRight="true"
+        android:layout_centerVertical="true"
+        android:contentDescription="@string/tb_translate"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_tb_translate"
+        android:visibility="gone"
+        style="?attr/suggestionWordStyle" />
     <ImageButton
         android:id="@+id/suggestions_strip_voice_key"
         android:layout_width="@dimen/config_suggestions_strip_edge_key_width"
