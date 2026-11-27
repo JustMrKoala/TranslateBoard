@@ -188,6 +188,7 @@ public final class ResultActivity extends Activity implements ScreenshotView.Lis
 
     @Override
     protected void onDestroy() {
+        LensService.onResultClosed();
         mEngine.cancel();
         mExecutor.shutdownNow();
         super.onDestroy();

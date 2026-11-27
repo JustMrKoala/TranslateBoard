@@ -22,4 +22,14 @@
     <string name="main_languages_title">Talen herkennen</string>
     <string name="main_languages_hint">Kies de talen van de tekst die je wilt lezen. Meer talen maakt het herkennen trager.</string>
     <string name="main_keyboard_missing">Het TranslateBoard-toetsenbord is niet geïnstalleerd. Lens heeft het nodig om te vertalen.</string>
+<string name="bubble_notification">Zwevende vertaalknop staat aan</string>
+    <string name="bubble_notification_text">Tik op de knop op je scherm om het te vertalen.</string>
+    <string name="bubble_stop">Stoppen</string>
+    <string name="tile_subtitle">Tik om te vertalen</string>
+    <string name="tile_subtitle_ready">Klaar</string>
+    <string name="main_bubble_title">Zwevende knop</string>
+    <string name="main_bubble_hint">Een knop die bovenop alle apps blijft staan. Je geeft één keer toestemming voor schermopname; daarna vertaalt elke tik meteen het scherm. Stop hem hier of via de melding.</string>
+    <string name="main_bubble_start">Zwevende knop starten</string>
+    <string name="main_bubble_stop">Zwevende knop stoppen</string>
+    <string name="main_overlay_permission">Sta „Weergeven boven andere apps” toe voor TranslateBoard Lens en kom dan terug.</string>
 </resources>

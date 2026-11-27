@@ -6,29 +6,53 @@ import android.media.projection.MediaProjectionConfig;
 import android.media.projection.MediaProjectionManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
 import android.widget.Toast;
 
 import java.io.File;
 
 /**
- * Invisible activity: asks for permission to capture the screen, lets {@link CaptureService}
- * grab one frame, then opens {@link ResultActivity}. Being transparent, it is not in the
+ * Invisible activity started by the tile (or the app): captures the screen and opens
+ * {@link ResultActivity}. Uses the floating button's session when it runs (no new consent);
+ * otherwise asks for permission and grabs one frame. Being transparent, it is not in the
  * screenshot.
+ *
+ * <p>With {@link #EXTRA_START_BUBBLE}, it only asks for permission and starts the floating
+ * button.
  */
-public final class CaptureActivity extends Activity implements CaptureService.Listener {
+public final class CaptureActivity extends Activity implements ScreenGrabber.Callback {
+    private static final String TAG = "LensCapture";
+    static final String EXTRA_START_BUBBLE = "start_bubble";
     private static final int REQUEST_CAPTURE = 1;
+    private boolean mStartBubble;
+
+    static Intent startBubbleIntent(final android.content.Context c) {
+        return new Intent(c, CaptureActivity.class).putExtra(EXTRA_START_BUBBLE, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
 
     @Override
     protected void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (savedInstanceState != null) return;
-        final MediaProjectionManager mpm = getSystemService(MediaProjectionManager.class);
-        final Intent consent = Build.VERSION.SDK_INT >= 34
-                // Whole screen: the app being translated is not this one.
-                ? mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
-                : mpm.createScreenCaptureIntent();
-        startActivityForResult(consent, REQUEST_CAPTURE);
-        overridePendingTransition(0, 0);
+        mStartBubble = getIntent().getBooleanExtra(EXTRA_START_BUBBLE, false);
+        final LensService session = LensService.sBubbleSession;
+        if (session != null && !mStartBubble) {
+            session.capture(LensService.SETTLE_AFTER_CONSENT_MS, this);
+            return;
+        }
+        try {
+            final MediaProjectionManager mpm = getSystemService(MediaProjectionManager.class);
+            final Intent consent = Build.VERSION.SDK_INT >= 34
+                    // Whole screen: the app being translated is not this one.
+                    ? mpm.createScreenCaptureIntent(
+                            MediaProjectionConfig.createConfigForDefaultDisplay())
+                    : mpm.createScreenCaptureIntent();
+            startActivityForResult(consent, REQUEST_CAPTURE);
+            overridePendingTransition(0, 0);
+        } catch (RuntimeException e) {
+            onFailed(String.valueOf(e.getMessage()));
+        }
     }
 
     @Override
@@ -40,21 +64,33 @@ public final class CaptureActivity extends Activity implements CaptureService.Li
             finishQuietly();
             return;
         }
-        CaptureService.sListener = this;
-        startForegroundService(CaptureService.intent(this, resultCode, data));
+        try {
+            if (mStartBubble) {
+                startForegroundService(LensService.startIntent(this, resultCode, data, true));
+                finishQuietly();
+            } else {
+                LensService.sOneShotListener = this;
+                startForegroundService(LensService.startIntent(this, resultCode, data, false));
+            }
+        } catch (RuntimeException e) {
+            onFailed(String.valueOf(e.getMessage()));
+        }
     }
 
     @Override
     public void onCaptured(final File png) {
-        CaptureService.sListener = null;
+        LensService.sOneShotListener = null;
         startActivity(ResultActivity.forFile(this, png));
         finishQuietly();
     }
 
     @Override
-    public void onCaptureFailed() {
-        CaptureService.sListener = null;
-        Toast.makeText(this, R.string.capture_failed, Toast.LENGTH_SHORT).show();
+    public void onFailed(final String reason) {
+        Log.w(TAG, "capture failed: " + reason);
+        LensService.sOneShotListener = null;
+        Toast.makeText(this, getString(R.string.capture_failed) + ": " + reason,
+                Toast.LENGTH_LONG).show();
+        LensService.onResultClosed();
         finishQuietly();
     }
 
@@ -65,7 +101,7 @@ public final class CaptureActivity extends Activity implements CaptureService.Li
 
     @Override
     protected void onDestroy() {
-        if (CaptureService.sListener == this && isFinishing()) CaptureService.sListener = null;
+        if (LensService.sOneShotListener == this) LensService.sOneShotListener = null;
         super.onDestroy();
     }
 }

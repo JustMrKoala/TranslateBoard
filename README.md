@@ -63,6 +63,13 @@ of tekst in een afbeelding, en die via het vertaalvenster van TranslateBoard ver
 4. Tik op het bericht (of meerdere) en daarna op **Vertalen**. Zonder selectie vertaalt
    **Alles vertalen** de hele pagina.
 
+**Zwevende knop:** tik in de Lens-app op *Zwevende knop starten*. Geef de toestemming
+*Weergeven boven andere apps* en één keer toestemming voor schermopname. Daarna staat er een
+ronde knop bovenop al je apps (versleepbaar); één tik vertaalt het scherm, zonder opnieuw
+toestemming te vragen. Zolang de knop aan staat, toont Android het schermdelen-icoon in de
+statusbalk. Stoppen kan in de app of via de melding. Als de knop aan staat, gebruikt ook de
+tegel deze sessie.
+
 Je kunt ook een screenshot of foto delen met **Tekst in afbeelding vertalen**, of in de app op
 *Afbeelding openen* tikken.
 

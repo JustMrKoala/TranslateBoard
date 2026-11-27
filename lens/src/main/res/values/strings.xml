@@ -23,4 +23,14 @@
     <string name="main_languages_title">Languages to recognize</string>
     <string name="main_languages_hint">Choose the languages of the text you want to read. More languages make recognition slower.</string>
     <string name="main_keyboard_missing">The TranslateBoard keyboard is not installed. Lens needs it to translate.</string>
+<string name="bubble_notification">Floating translate button is on</string>
+    <string name="bubble_notification_text">Tap the button on your screen to translate it.</string>
+    <string name="bubble_stop">Stop</string>
+    <string name="tile_subtitle">Tap to translate</string>
+    <string name="tile_subtitle_ready">Ready</string>
+    <string name="main_bubble_title">Floating button</string>
+    <string name="main_bubble_hint">A button that stays on top of all apps. You allow screen capture once; after that, every tap translates the screen right away. Stop it here or from the notification.</string>
+    <string name="main_bubble_start">Start floating button</string>
+    <string name="main_bubble_stop">Stop floating button</string>
+    <string name="main_overlay_permission">Allow “Display over other apps” for TranslateBoard Lens, then come back.</string>
 </resources>
