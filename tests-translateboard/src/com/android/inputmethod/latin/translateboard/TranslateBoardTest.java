@@ -157,6 +157,32 @@ public class TranslateBoardTest {
     }
 
     @Test
+    public void clipboardChipOpensTranslationWindow() {
+        final android.content.ClipboardManager cm =
+                mActivity.getSystemService(android.content.ClipboardManager.class);
+        mBar.startTranslate();
+        assertFalse(resultTexts().toString(), resultTexts().contains(
+                mActivity.getString(R.string.tb_translate_clipboard)));
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("msg", "Wie geht's?"));
+        mBar.startTranslate();
+        View chip = null;
+        for (int i = 0; i < mResultsContainer.getChildCount(); i++) {
+            final View v = mResultsContainer.getChildAt(i);
+            if (v instanceof TextView && mActivity.getString(R.string.tb_translate_clipboard)
+                    .contentEquals(((TextView) v).getText())) chip = v;
+        }
+        assertNotNull(resultTexts().toString(), chip);
+        chip.performClick();
+        final android.content.Intent started = org.robolectric.Shadows.shadowOf(
+                org.robolectric.RuntimeEnvironment.getApplication()).getNextStartedActivity();
+        assertNotNull(started);
+        assertEquals(TranslatePopupActivity.class.getName(),
+                started.getComponent().getClassName());
+        assertEquals("Wie geht's?", started.getStringExtra(TranslatePopupActivity.EXTRA_TEXT));
+        assertEquals(TranslateBoardBar.MODE_NONE, mBar.getMode());
+    }
+
+    @Test
     public void passwordFieldsHideToolbar() {
         final EditorInfo ei = new EditorInfo();
         ei.inputType = android.text.InputType.TYPE_CLASS_TEXT

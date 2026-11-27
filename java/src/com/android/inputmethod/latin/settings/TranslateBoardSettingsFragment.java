@@ -41,6 +41,11 @@ public final class TranslateBoardSettingsFragment extends SubScreenFragment {
         target.setEntries(names);
         target.setEntryValues(codes);
         target.setValue(TranslateBoardSettings.targetLanguage(getActivity()));
+        final ListPreference own =
+                (ListPreference) findPreference(TranslateBoardSettings.PREF_OWN_LANG);
+        own.setEntries(names);
+        own.setEntryValues(codes);
+        own.setValue(TranslateBoardSettings.ownLanguage(getActivity()));
         refresh();
     }
 
@@ -52,6 +57,7 @@ public final class TranslateBoardSettingsFragment extends SubScreenFragment {
     private void refresh() {
         updateListPreferenceSummaryToCurrentValue(TranslateBoardSettings.PREF_PROVIDER);
         updateListPreferenceSummaryToCurrentValue(TranslateBoardSettings.PREF_TARGET_LANG);
+        updateListPreferenceSummaryToCurrentValue(TranslateBoardSettings.PREF_OWN_LANG);
         final String provider = TranslateBoardSettings.provider(getActivity());
         setPreferenceEnabled(TranslateBoardSettings.PREF_LINGVA_URL,
                 TranslateBoardSettings.PROVIDER_LINGVA.equals(provider));

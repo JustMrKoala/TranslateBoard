@@ -30,6 +30,7 @@ GrapheneOS; dat blijft gewoon bestaan.
 | --- | --- |
 | Emoji zoeken | Open het emoji-palet en tik op het **vergrootglas** (linksboven), typ bijv. `hart`, `kat`, `pizza`. Tik op een emoji om in te voegen; Enter voegt de beste treffer in. ✕ sluit. |
 | Vertalen tijdens typen | Tik op het **vertaalicoon** rechts in de suggestiebalk (links naast de microfoon als die aan staat), typ je tekst. De vertaling verschijnt in de balk eronder; tik erop of druk Enter om in te voegen. |
+| Ontvangen tekst vertalen | Selecteer tekst → **Vertalen** in het menu, of **Delen → Vertalen**. In WhatsApp: bericht lang indrukken → **Kopiëren**, open de vertaalbalk en tik op **Klembord vertalen**. Er verschijnt een venster met de vertaling naar *jouw taal* (instelbaar). |
 | Veld/selectie vertalen | In de vertaalmodus met lege invoer: **Tekst in veld vertalen** (of **Selectie vertalen**). |
 | Talen kiezen | Tik op de bron- (`Auto`) of doeltaal (`EN`) in de balk; ⇄ wisselt om. |
 

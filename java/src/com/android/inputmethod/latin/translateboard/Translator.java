@@ -46,6 +46,13 @@ public final class Translator {
         void onError(String message);
     }
 
+    /** Test hook: replaces the network back end. Returns {translation, detectedSource}. */
+    public interface Backend {
+        String[] translate(String text, String source, String target) throws Exception;
+    }
+
+    public static volatile Backend sTestBackend;
+
     private static final int TIMEOUT_MS = 10000;
     private static final int MAX_CHARS = 5000;
 
@@ -64,7 +71,10 @@ public final class Translator {
         mExecutor.execute(() -> {
             try {
                 final String[] result;
-                switch (provider) {
+                final Backend testBackend = sTestBackend;
+                if (testBackend != null) {
+                    result = testBackend.translate(input, source, target);
+                } else switch (provider) {
                     case TranslateBoardSettings.PROVIDER_LINGVA:
                         result = lingva(input, source, target);
                         break;

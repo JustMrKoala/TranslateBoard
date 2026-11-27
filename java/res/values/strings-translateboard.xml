@@ -43,4 +43,15 @@
     <string name="tb_settings_target">Default target language</string>
     <string name="tb_settings_privacy">Text is only sent to the selected translation service when you use the translate function. Password fields are never translated. On GrapheneOS you can revoke the Network permission of this app to disable translation completely.</string>
     <string name="tb_settings_privacy_title">Privacy</string>
+<string name="tb_settings_own_lang">Your language</string>
+    <string name="tb_popup_label">Translate</string>
+    <string name="tb_popup_title">Translation</string>
+    <string name="tb_popup_original">Original</string>
+    <string name="tb_popup_copy">Copy</string>
+    <string name="tb_popup_replace">Replace</string>
+    <string name="tb_popup_close">Close</string>
+    <string name="tb_popup_copied">Translation copied</string>
+    <string name="tb_popup_no_text">No text to translate</string>
+    <string name="tb_popup_into">Into:</string>
+    <string name="tb_translate_clipboard">Translate clipboard</string>
 </resources>

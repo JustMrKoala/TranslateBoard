@@ -433,6 +433,40 @@ public final class TranslateBoardBar extends LinearLayout implements View.OnClic
     }
 
     /** Translate the selection, or the whole field, and replace it in place. */
+    /** Checks only the clip's type; its text is read when the user taps the chip. */
+    private boolean clipboardHasText() {
+        try {
+            final android.content.ClipboardManager cm =
+                    getContext().getSystemService(android.content.ClipboardManager.class);
+            final android.content.ClipDescription d =
+                    cm == null ? null : cm.getPrimaryClipDescription();
+            return d != null && d.hasMimeType("text/*");
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** Opens the translation window for the copied text, into your own language. */
+    private void translateClipboard() {
+        final android.content.ClipboardManager cm =
+                getContext().getSystemService(android.content.ClipboardManager.class);
+        final android.content.ClipData clip = cm == null ? null : cm.getPrimaryClip();
+        final CharSequence text = clip == null || clip.getItemCount() == 0 ? null
+                : clip.getItemAt(0).coerceToText(getContext());
+        if (TextUtils.isEmpty(text)) {
+            mStatus = getContext().getString(R.string.tb_popup_no_text);
+            render();
+            return;
+        }
+        final android.content.Intent intent = new android.content.Intent(getContext(),
+                TranslatePopupActivity.class)
+                .putExtra(TranslatePopupActivity.EXTRA_TEXT, text.toString())
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                        | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        exitMode();
+        getContext().startActivity(intent);
+    }
+
     private void translateField() {
         final InputConnection ic = mHost.tbGetInputConnection();
         if (ic == null) return;
@@ -623,6 +657,10 @@ public final class TranslateBoardBar extends LinearLayout implements View.OnClic
             final CharSequence sel = ic == null ? null : ic.getSelectedText(0);
             addChip(getContext().getString(TextUtils.isEmpty(sel) ? R.string.tb_translate_field
                     : R.string.tb_translate_selection), v -> translateField());
+            if (clipboardHasText()) {
+                addChip(getContext().getString(R.string.tb_translate_clipboard),
+                        v -> translateClipboard());
+            }
             return;
         }
         if (mError != null) return;

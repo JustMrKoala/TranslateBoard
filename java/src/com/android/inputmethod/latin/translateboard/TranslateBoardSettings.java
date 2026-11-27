@@ -32,6 +32,8 @@ public final class TranslateBoardSettings {
     public static final String PREF_DEEPL_KEY = "tb_deepl_key";
     public static final String PREF_SOURCE_LANG = "tb_source_lang";
     public static final String PREF_TARGET_LANG = "tb_target_lang";
+    /** Language that received text (popup / clipboard) is translated into: your own. */
+    public static final String PREF_OWN_LANG = "tb_own_lang";
 
     public static final String PROVIDER_GOOGLE = "google";
     public static final String PROVIDER_LINGVA = "lingva";
@@ -72,6 +74,16 @@ public final class TranslateBoardSettings {
         // Most people translate their own language into English, and English into theirs.
         def = "en".equals(def) ? "nl" : "en";
         return prefs(context).getString(PREF_TARGET_LANG, def);
+    }
+
+    public static String ownLanguage(final Context context) {
+        String def = Locale.getDefault().getLanguage();
+        if (!java.util.Arrays.asList(LANGUAGES).contains(def)) def = "en";
+        return prefs(context).getString(PREF_OWN_LANG, def);
+    }
+
+    public static void setOwnLanguage(final Context context, final String code) {
+        prefs(context).edit().putString(PREF_OWN_LANG, code).apply();
     }
 
     public static void setLanguages(final Context context, final String source,

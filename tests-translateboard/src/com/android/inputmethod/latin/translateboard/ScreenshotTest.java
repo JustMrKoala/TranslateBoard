@@ -98,5 +98,30 @@ public class ScreenshotTest {
         final View palette = inputView.findViewById(R.id.emoji_palettes_view);
         layout(palette);
         save(palette, new File(dir, "5-emoji-palette.png"));
+
+        // Translation window for a received message.
+        Translator.sTestBackend = (text, source, target) ->
+                new String[] { "Hoi! Hoe gaat het met je? Zullen we morgen samen lunchen?", "en" };
+        try {
+            final android.app.Activity popup = Robolectric.buildActivity(
+                    TranslatePopupActivity.class, new android.content.Intent(
+                            android.content.Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(android.content.Intent.EXTRA_TEXT,
+                                    "Hi! How are you doing? Shall we have lunch tomorrow?"))
+                    .setup().get();
+            final android.widget.TextView tv = popup.findViewById(R.id.tb_popup_translation);
+            for (int i = 0; i < 100 && tv.getAlpha() < 1f; i++) {
+                Thread.sleep(20);
+                ShadowLooper.idleMainLooper();
+            }
+            final View content = popup.findViewById(android.R.id.content);
+            final int w = 1100;
+            content.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            content.layout(0, 0, content.getMeasuredWidth(), content.getMeasuredHeight());
+            save(content, new File(dir, "6-translate-popup.png"));
+        } finally {
+            Translator.sTestBackend = null;
+        }
     }
 }

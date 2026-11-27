@@ -22,6 +22,11 @@
             android:title="@string/tb_settings_target"
             android:summary="%s"
             android:persistent="true" />
+        <ListPreference
+            android:key="tb_own_lang"
+            android:title="@string/tb_settings_own_lang"
+            android:summary="%s"
+            android:persistent="true" />
         <EditTextPreference
             android:key="tb_lingva_url"
             android:title="@string/tb_settings_lingva_url"
